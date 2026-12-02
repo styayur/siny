@@ -22,6 +22,15 @@ const ABBREVIATIONS: &[&str] = &[
 /// exceed [`MAX_CHARS_PER_CHUNK`] are re-split on soft breaks (`，,：:、`) and,
 /// as a last resort, hard-cut at the limit.
 pub fn segment(text: &str) -> Vec<String> {
+    segment_prepared(text)
+}
+
+/// Normalize English-context numbers, then split. Chinese digits stay intact.
+pub fn speech_segments(text: &str, voice_id: i32) -> Vec<String> {
+    segment_prepared(&crate::number_reading::prepare(text, voice_id))
+}
+
+fn segment_prepared(text: &str) -> Vec<String> {
     let chars: Vec<char> = text.chars().collect();
     let mut chunks: Vec<String> = Vec::new();
     let mut buf: Vec<char> = Vec::new();

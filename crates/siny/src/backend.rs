@@ -107,7 +107,7 @@ impl Backend for SherpaBackend {
         if !engine.voices().iter().any(|v| v.id == voice) {
             return Err("Voice ID is absent from this model".into());
         }
-        for segment in tinytts::text_segmenter::segment(text) {
+        for segment in tinytts::text_segmenter::speech_segments(text, voice) {
             check_cancel(cancel)?;
             let chunk = engine
                 .synthesize(&segment, voice, speed, cancel)
