@@ -62,6 +62,7 @@ impl Devices {
         }
         self.stop_playback();
         let player = Player::new().map_err(|e| e.to_string())?;
+        crate::timing::mark("audio-device-ready");
         player
             .start_feeding(audio.into_iter().map(|audio| tinytts::tts::AudioChunk {
                 samples: audio.samples,
@@ -124,6 +125,7 @@ impl Shortcuts {
                         ctx.request_repaint();
                     }
                     if reading.try_recv().is_some() {
+                        crate::timing::mark("shortcut-delivered");
                         let _ = sender.try_send(ShortcutEvent::ReadClipboard);
                         ctx.request_repaint();
                     }
