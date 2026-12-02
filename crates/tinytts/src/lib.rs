@@ -9,6 +9,7 @@
 pub mod audio;
 pub mod error;
 pub mod log;
+pub mod number_reading;
 pub mod paths;
 pub mod pipeline;
 pub mod settings;
