@@ -10,8 +10,8 @@ pub enum TrayAction {
 
 #[cfg(windows)]
 mod platform {
-    use std::sync::Arc;
     use super::TrayAction;
+    use std::sync::Arc;
     use tray_icon::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
     use tray_icon::{Icon, TrayIcon, TrayIconBuilder};
 
