@@ -10,6 +10,7 @@ pub enum TrayAction {
 
 #[cfg(windows)]
 mod platform {
+    use std::sync::Arc;
     use super::TrayAction;
     use tray_icon::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
     use tray_icon::{Icon, TrayIcon, TrayIconBuilder};
@@ -37,7 +38,7 @@ mod platform {
                 exit.id().clone(),
             ];
             let (sender, events) = std::sync::mpsc::sync_channel(16);
-            MenuEvent::set_event_handler(Some(move |event: MenuEvent| {
+            MenuEvent::set_event_handler(Some(Arc::new(move |event: MenuEvent| {
                 let action = ids.iter().position(|id| id == event.id()).map(|index| {
                     [
                         TrayAction::Open,
@@ -50,7 +51,7 @@ mod platform {
                     let _ = sender.try_send(action);
                     ctx.request_repaint();
                 }
-            }));
+            })));
             let mut rgba = vec![0; 32 * 32 * 4];
             for y in 0..32 {
                 for x in 0..32 {

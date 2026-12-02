@@ -9,6 +9,7 @@ pub enum TrayAction {
 
 #[cfg(all(windows, feature = "gui"))]
 mod platform {
+    use std::sync::Arc;
     use super::TrayAction;
     use tray_icon::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
     use tray_icon::{Icon, TrayIcon, TrayIconBuilder};
@@ -35,7 +36,7 @@ mod platform {
             let toggle_id = toggle_item.id().clone();
             let exit_id = exit_item.id().clone();
             let (event_tx, event_rx) = std::sync::mpsc::channel();
-            MenuEvent::set_event_handler(Some(move |event: MenuEvent| {
+            MenuEvent::set_event_handler(Some(Arc::new(move |event: MenuEvent| {
                 let action = if event.id() == &open_id {
                     Some(TrayAction::Open)
                 } else if event.id() == &toggle_id {
@@ -49,7 +50,7 @@ mod platform {
                     let _ = event_tx.send(action);
                     ctx.request_repaint();
                 }
-            }));
+            })));
 
             let icon = build_icon()
                 .map_err(|e| crate::error::TinySttError::Settings(format!("tray icon: {e}")))?;
