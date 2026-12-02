@@ -32,7 +32,7 @@ toml = { workspace = true }
 cpal = { workspace = true, optional = true }
 eframe = { workspace = true, optional = true }
 sherpa-onnx = { workspace = true, optional = true }
-tray-icon = { version = "0.26", default-features = false, optional = true }
+tray-icon = { version = "0.27", default-features = false, optional = true }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", optional = true, features = [
