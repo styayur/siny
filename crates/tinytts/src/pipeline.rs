@@ -40,7 +40,7 @@ impl Pipeline {
         voice_id: i32,
         speed: f32,
     ) -> Result<Self> {
-        let segments = text_segmenter::segment(&text);
+        let segments = text_segmenter::speech_segments(&text, voice_id);
         if segments.is_empty() {
             return Err(TinyTtsError::GenerationFailed(
                 "no text to speak".to_string(),
@@ -213,7 +213,7 @@ pub fn synthesize_all(
     cancel: &Arc<AtomicBool>,
 ) -> Result<Vec<f32>> {
     let mut out = Vec::new();
-    for segment in text_segmenter::segment(text) {
+    for segment in text_segmenter::speech_segments(text, voice_id) {
         if cancel.load(Ordering::Relaxed) {
             return Err(TinyTtsError::Cancelled);
         }
