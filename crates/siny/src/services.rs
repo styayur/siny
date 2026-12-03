@@ -46,7 +46,10 @@ impl Devices {
         audio.validate(120)?;
         let player = Player::new().map_err(|e| e.to_string())?;
         let (sender, receiver) = tinytts::audio::queue::bounded(1);
-        player.start_feeding(receiver).map_err(|e| e.to_string())?;
+        crate::timing::playback("opened", player.output_device());
+        player
+            .start_receiving(receiver, |chunk| chunk)
+            .map_err(|e| e.to_string())?;
         sender
             .send(tinytts::tts::AudioChunk {
                 samples: audio.samples,
@@ -63,11 +66,12 @@ impl Devices {
         self.stop_playback();
         let player = Player::new().map_err(|e| e.to_string())?;
         crate::timing::mark("audio-device-ready");
+        crate::timing::playback("opened", player.output_device());
         player
-            .start_feeding(audio.into_iter().map(|audio| tinytts::tts::AudioChunk {
+            .start_receiving(audio, |audio| tinytts::tts::AudioChunk {
                 samples: audio.samples,
                 sample_rate: audio.sample_rate,
-            }))
+            })
             .map_err(|e| e.to_string())?;
         self.player = Some(player);
         Ok(())

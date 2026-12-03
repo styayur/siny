@@ -34,6 +34,7 @@ pub struct SinyApp {
     voices: Vec<siny_core::Voice>,
     voices_from_model: bool,
     reading_stream: bool,
+    playback_error: Option<String>,
     show_settings: bool,
     dictation_delivery: bool,
     paste_target: Option<PasteTarget>,
@@ -96,6 +97,7 @@ impl SinyApp {
             voices: reviewed_voices(),
             voices_from_model: false,
             reading_stream: false,
+            playback_error: None,
             show_settings: false,
             dictation_delivery: false,
             paste_target: None,
@@ -112,6 +114,7 @@ impl SinyApp {
         }
         self.devices.stop_playback();
         self.reading_stream = false;
+        self.playback_error = None;
         let streaming = matches!(
             &operation,
             Operation::ReadStream(_) | Operation::DictateThenReadStream(_)
@@ -208,6 +211,22 @@ impl SinyApp {
         }
     }
     fn poll(&mut self) {
+        if let Some(notification) = self
+            .devices
+            .player
+            .as_ref()
+            .and_then(|p| p.take_notification())
+        {
+            crate::timing::playback("notification", &notification);
+        }
+        if let Some(error) = self
+            .devices
+            .player
+            .as_ref()
+            .and_then(|player| player.error())
+        {
+            self.playback_failed(error);
+        }
         if let Some(job) = &self.job {
             match job.result.try_recv() {
                 Ok(result) => {
@@ -216,7 +235,10 @@ impl SinyApp {
                     if cancelled {
                         self.dictation_delivery = false;
                         self.paste_target = None;
-                        self.status = "Cancelled; ready for another task".into();
+                        self.status = self
+                            .playback_error
+                            .clone()
+                            .unwrap_or_else(|| "Cancelled; ready for another task".into());
                         return;
                     }
                     match result {
@@ -276,9 +298,15 @@ impl SinyApp {
                             }
                         }
                         Err(e) => {
-                            self.devices.stop_playback();
-                            self.reading_stream = false;
-                            self.status = e;
+                            if let Some(error) =
+                                self.devices.player.as_ref().and_then(|p| p.error())
+                            {
+                                self.playback_failed(error);
+                            } else {
+                                self.devices.stop_playback();
+                                self.reading_stream = false;
+                                self.status = e;
+                            }
                         }
                     }
                     self.dictation_delivery = false;
@@ -287,7 +315,10 @@ impl SinyApp {
                 Err(std::sync::mpsc::TryRecvError::Empty) => (),
                 Err(std::sync::mpsc::TryRecvError::Disconnected) => {
                     self.job = None;
-                    self.status = "Worker stopped unexpectedly; restart Siny".into();
+                    self.status = self
+                        .playback_error
+                        .clone()
+                        .unwrap_or_else(|| "Worker stopped unexpectedly; restart Siny".into());
                 }
             }
         }
@@ -310,12 +341,31 @@ impl SinyApp {
             }
         }
         if self.devices.player.as_ref().is_some_and(|p| p.is_empty()) {
+            // A callback can arrive while processing the worker result above.
+            if let Some(error) = self.devices.player.as_ref().and_then(|p| p.error()) {
+                self.playback_failed(error);
+                return;
+            }
             self.devices.player = None;
             if self.reading_stream && self.job.is_none() {
                 self.reading_stream = false;
                 self.status = "Playback completed".into();
             }
         }
+    }
+
+    fn playback_failed(&mut self, error: String) {
+        crate::timing::playback("error", &error);
+        self.devices.stop_playback();
+        self.reading_stream = false;
+        self.dictation_delivery = false;
+        self.paste_target = None;
+        if let Some(job) = &self.job {
+            job.cancel();
+        }
+        let message = format!("Playback failed: {error}");
+        self.status = message.clone();
+        self.playback_error = Some(message);
     }
 
     fn apply_settings(&mut self, ctx: &egui::Context) {
@@ -568,5 +618,57 @@ impl eframe::App for SinyApp {
 impl Drop for SinyApp {
     fn drop(&mut self) {
         self.stop();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::{atomic::AtomicBool, mpsc, Arc};
+
+    #[test]
+    fn playback_failure_cancels_job_and_survives_cancellation_result() {
+        let (reply, result) = mpsc::sync_channel(1);
+        let cancel = Arc::new(AtomicBool::new(false));
+        let mut app = SinyApp {
+            base: PathBuf::new(),
+            settings: Settings::default(),
+            applied_settings: Settings::default(),
+            scheduler: None,
+            job: Some(Job {
+                cancel: cancel.clone(),
+                result,
+                audio: None,
+            }),
+            devices: Devices::default(),
+            shortcuts: None,
+            text: String::new(),
+            status: "Working locally…".into(),
+            reverse: String::new(),
+            read_after: false,
+            last_audio: None,
+            last_recording: None,
+            voices: Vec::new(),
+            voices_from_model: false,
+            reading_stream: true,
+            playback_error: None,
+            show_settings: false,
+            dictation_delivery: true,
+            paste_target: None,
+            tray: None,
+            shortcuts_enabled: false,
+            allow_exit: false,
+            hidden: true,
+        };
+        app.playback_failed("output stream invalidated".into());
+        assert!(cancel.load(std::sync::atomic::Ordering::Acquire));
+        assert!(!app.reading_stream);
+        assert!(!app.dictation_delivery);
+        reply.send(Err("Cancelled".into())).unwrap();
+        app.poll();
+        assert!(app.job.is_none());
+        assert_eq!(app.status, "Playback failed: output stream invalidated");
+        app.poll();
+        assert_eq!(app.status, "Playback failed: output stream invalidated");
     }
 }
