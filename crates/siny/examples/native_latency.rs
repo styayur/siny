@@ -2,6 +2,7 @@
 //! Opt-in native measurements with synthetic text and in-memory audio.
 //! This probe never opens an audio device or accesses the clipboard.
 use serde::Serialize;
+use sherpa_onnx::{OfflineRecognizer, OfflineRecognizerConfig, OfflineSenseVoiceModelConfig};
 use siny::backend::SherpaBackend;
 use siny_core::{Backend, Cancel, Operation, Scheduler, Settings};
 use std::{
@@ -60,6 +61,7 @@ struct NumberObservation {
     prepared: String,
     normalization_matches: bool,
     recognized: String,
+    recognized_without_itn: String,
     frames: usize,
     sample_rate: u32,
 }
@@ -275,6 +277,21 @@ fn numbers(
         ("isolated-english", "3", "three", 3),
         ("isolated-chinese", "3", "3", 45),
     ];
+    let paths = tinystt::paths::Paths::new(".").resolve_model(&tinystt::settings::Settings {
+        model_dir: std::env::var("SINY_TEST_ASR")?,
+        ..Default::default()
+    })?;
+    let mut recognition_config = OfflineRecognizerConfig::default();
+    recognition_config.model_config.sense_voice = OfflineSenseVoiceModelConfig {
+        model: Some(paths.model.display().to_string()),
+        language: Some("auto".into()),
+        use_itn: false,
+    };
+    recognition_config.model_config.tokens = Some(paths.tokens.display().to_string());
+    recognition_config.model_config.provider = Some("cpu".into());
+    recognition_config.model_config.num_threads = i32::from(report.threads);
+    let literal_recognizer = OfflineRecognizer::create(&recognition_config)
+        .ok_or("Could not initialize recognition without inverse text normalization")?;
     let cancel: Cancel = Arc::new(AtomicBool::new(false));
     for voice in [3, 45] {
         let mut configuration = settings(report.threads)?;
@@ -288,6 +305,13 @@ fn numbers(
             let prepared = tinytts::number_reading::prepare(text, voice);
             let audio = backend.synthesize(text, &cancel)?;
             let recognized = backend.recognize(&audio, &cancel)?;
+            let stream = literal_recognizer.create_stream();
+            stream.accept_waveform(audio.sample_rate as i32, &audio.samples);
+            literal_recognizer.decode(&stream);
+            let recognized_without_itn = stream
+                .get_result()
+                .ok_or("Recognition without inverse text normalization returned no result")?
+                .text;
             report.numbers.push(NumberObservation {
                 name: name.into(),
                 voice,
@@ -296,6 +320,7 @@ fn numbers(
                 normalization_matches: prepared == expected,
                 prepared,
                 recognized,
+                recognized_without_itn,
                 frames: audio.samples.len(),
                 sample_rate: audio.sample_rate,
             });

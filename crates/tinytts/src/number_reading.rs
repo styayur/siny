@@ -42,10 +42,12 @@ pub fn voice_language(voice_id: i32) -> ReadingLanguage {
 /// Rewrite English-context numbers so the global Chinese rule FSTs cannot match them.
 pub fn prepare(text: &str, voice_id: i32) -> String {
     let chars: Vec<char> = text.chars().collect();
+    let voice = voice_language(voice_id);
+    let mut context = LanguageContext::default();
     let mut out = String::with_capacity(text.len());
     let mut i = 0;
     while i < chars.len() {
-        if let Some((end, spoken)) = rewrite_at(&chars, i, voice_language(voice_id)) {
+        if let Some((end, spoken)) = rewrite_at(&chars, i, voice, &mut context) {
             if let (Some(prev), Some(next)) = (out.chars().last(), spoken.chars().next()) {
                 if is_cjk(prev) && next.is_ascii_alphabetic() {
                     out.push(' ');
@@ -64,10 +66,11 @@ pub fn prepare(text: &str, voice_id: i32) -> String {
 pub fn routes(text: &str, voice_id: i32) -> Vec<NumberRoute> {
     let chars: Vec<char> = text.chars().collect();
     let voice = voice_language(voice_id);
+    let mut context = LanguageContext::default();
     let mut found = Vec::new();
     let mut i = 0;
     while i < chars.len() {
-        if let Some((end, route)) = route_at(&chars, i, voice) {
+        if let Some((end, route)) = route_at(&chars, i, voice, &mut context) {
             found.push(route);
             i = end;
         } else {
@@ -77,13 +80,23 @@ pub fn routes(text: &str, voice_id: i32) -> Vec<NumberRoute> {
     found
 }
 
-fn rewrite_at(chars: &[char], i: usize, voice: ReadingLanguage) -> Option<(usize, String)> {
-    route_at(chars, i, voice).map(|(end, route)| (end, route.spoken))
+fn rewrite_at(
+    chars: &[char],
+    i: usize,
+    voice: ReadingLanguage,
+    context: &mut LanguageContext,
+) -> Option<(usize, String)> {
+    route_at(chars, i, voice, context).map(|(end, route)| (end, route.spoken))
 }
 
-fn route_at(chars: &[char], i: usize, voice: ReadingLanguage) -> Option<(usize, NumberRoute)> {
+fn route_at(
+    chars: &[char],
+    i: usize,
+    voice: ReadingLanguage,
+    context: &mut LanguageContext,
+) -> Option<(usize, NumberRoute)> {
     let token = parse_token(chars, i)?;
-    let language = route_language(chars, token.start, token.end, voice);
+    let language = context.language(chars, token.start, token.end, voice);
     let original: String = chars[token.start..token.end].iter().collect();
     let spoken = match language {
         ReadingLanguage::English => speak_english(&token, chars),
@@ -468,25 +481,47 @@ fn unit_at(chars: &[char], at: usize, spaced: bool) -> Option<(usize, &'static s
     Some((end, unit))
 }
 
-fn route_language(
-    chars: &[char],
-    start: usize,
-    end: usize,
-    voice: ReadingLanguage,
-) -> ReadingLanguage {
-    if immediate_ordinal_prefix(chars, start) || next_language_char(chars, end).is_some_and(is_cjk)
-    {
-        return ReadingLanguage::Chinese;
-    }
-    match (
-        previous_language_char(chars, start),
-        next_language_char(chars, end),
-    ) {
-        (_, Some(right)) if is_latin(right) => ReadingLanguage::English,
-        (Some(left), _) if is_latin(left) => ReadingLanguage::English,
-        (Some(left), _) if is_cjk(left) => ReadingLanguage::Chinese,
-        (None, Some(right)) if is_cjk(right) => ReadingLanguage::Chinese,
-        _ => voice,
+/// Tokens are visited in source order, so each context cursor only moves forward.
+/// Inspect original characters, including letters in earlier dates and units.
+#[derive(Default)]
+struct LanguageContext {
+    scanned_until: usize,
+    left: Option<char>,
+    right_at: usize,
+}
+
+impl LanguageContext {
+    fn language(
+        &mut self,
+        chars: &[char],
+        start: usize,
+        end: usize,
+        voice: ReadingLanguage,
+    ) -> ReadingLanguage {
+        for &ch in &chars[self.scanned_until..start] {
+            if is_latin(ch) || is_cjk(ch) {
+                self.left = Some(ch);
+            }
+        }
+        self.scanned_until = start;
+        self.right_at = self.right_at.max(end);
+        while self.right_at < chars.len()
+            && !is_latin(chars[self.right_at])
+            && !is_cjk(chars[self.right_at])
+        {
+            self.right_at += 1;
+        }
+        let right = chars.get(self.right_at).copied();
+        if immediate_ordinal_prefix(chars, start) || right.is_some_and(is_cjk) {
+            return ReadingLanguage::Chinese;
+        }
+        match (self.left, right) {
+            (_, Some(right)) if is_latin(right) => ReadingLanguage::English,
+            (Some(left), _) if is_latin(left) => ReadingLanguage::English,
+            (Some(left), _) if is_cjk(left) => ReadingLanguage::Chinese,
+            (None, Some(right)) if is_cjk(right) => ReadingLanguage::Chinese,
+            _ => voice,
+        }
     }
 }
 
@@ -802,21 +837,30 @@ fn days_in_month(month: u32, year: u32) -> u32 {
 }
 
 fn month_name_at(chars: &[char], i: usize) -> Option<(usize, u32)> {
-    let (end, word) = read_ascii_letters(chars, i)?;
-    let lower = word.to_ascii_lowercase();
-    let month = match lower.as_str() {
-        "january" | "jan" => 1,
-        "february" | "feb" => 2,
-        "march" | "mar" => 3,
-        "april" | "apr" => 4,
-        "may" => 5,
-        "june" | "jun" => 6,
-        "july" | "jul" => 7,
-        "august" | "aug" => 8,
-        "september" | "sep" | "sept" => 9,
-        "october" | "oct" => 10,
-        "november" | "nov" => 11,
-        "december" | "dec" => 12,
+    // September is the longest accepted name. Reject longer words without
+    // scanning and allocating their entire suffix at every character.
+    let mut word = [0u8; 9];
+    let mut end = i;
+    while let Some(ch) = chars.get(end).filter(|ch| ch.is_ascii_alphabetic()) {
+        if end - i == word.len() {
+            return None;
+        }
+        word[end - i] = ch.to_ascii_lowercase() as u8;
+        end += 1;
+    }
+    let month = match &word[..end - i] {
+        b"january" | b"jan" => 1,
+        b"february" | b"feb" => 2,
+        b"march" | b"mar" => 3,
+        b"april" | b"apr" => 4,
+        b"may" => 5,
+        b"june" | b"jun" => 6,
+        b"july" | b"jul" => 7,
+        b"august" | b"aug" => 8,
+        b"september" | b"sep" | b"sept" => 9,
+        b"october" | b"oct" => 10,
+        b"november" | b"nov" => 11,
+        b"december" | b"dec" => 12,
         _ => return None,
     };
     Some((end, month))
@@ -840,21 +884,6 @@ fn prev_is_value(chars: &[char], i: usize) -> bool {
 
 fn immediate_ordinal_prefix(chars: &[char], start: usize) -> bool {
     start > 0 && chars[start - 1] == '第'
-}
-
-fn previous_language_char(chars: &[char], start: usize) -> Option<char> {
-    chars[..start]
-        .iter()
-        .rev()
-        .copied()
-        .find(|c| is_latin(*c) || is_cjk(*c))
-}
-
-fn next_language_char(chars: &[char], end: usize) -> Option<char> {
-    chars[end..]
-        .iter()
-        .copied()
-        .find(|c| is_latin(*c) || is_cjk(*c))
 }
 
 fn read_grouped_digits(chars: &[char], start: usize) -> Option<(usize, String)> {
@@ -1022,6 +1051,34 @@ mod tests {
         assert_eq!(
             spoken("call 5551212 now"),
             "call five five five one two one two now"
+        );
+    }
+
+    #[test]
+    fn context_cursors_include_consumed_tokens_and_distant_language() {
+        let numbers = "3 ".repeat(10_000);
+        assert_eq!(spoken(&numbers), "three ".repeat(10_000));
+        assert_eq!(prepare(&numbers, CHINESE_VOICE), numbers);
+        assert_eq!(spoken(&format!("{numbers}个")), format!("{numbers}个"));
+        assert_eq!(prepare("3 km 4 5", CHINESE_VOICE), "3 km four five");
+        let routed = routes("3 km 4 5", CHINESE_VOICE);
+        assert_eq!(routed[0].language, ReadingLanguage::Chinese);
+        assert!(routed[1..]
+            .iter()
+            .all(|route| route.language == ReadingLanguage::English));
+    }
+
+    #[test]
+    fn month_recognition_is_bounded_and_keeps_complete_word_matching() {
+        let word = "x".repeat(20_000);
+        assert_eq!(spoken(&word), word);
+        assert_eq!(
+            spoken("SEPTEMBER 2, 2024 arrived"),
+            "September second, twenty twenty-four arrived"
+        );
+        assert_eq!(
+            spoken("Septemberish 2, 2024"),
+            "Septemberish 2, two thousand twenty-four"
         );
     }
 }

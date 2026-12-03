@@ -9,7 +9,7 @@ import tarfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-NAME = 'siny-v0.1.0-alpha.2-windows-x64'
+NAME = 'siny-v0.1.0-alpha.3-windows-x64'
 
 
 def digest(path):

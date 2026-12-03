@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Measure Windows hotkey delivery to a calibrated WASAPI loopback endpoint."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 import ctypes
 import hashlib
@@ -78,12 +79,13 @@ def fixture_clipboard(text):
         finally:
             clipboard.CloseClipboard()
 
-def hotkey():
+def hotkey(on_trigger):
     win32api.keybd_event(win32con.VK_LCONTROL, 0x1d, 0, 0)
     win32api.keybd_event(win32con.VK_LMENU, 0x38, 0, 0)
     try:
         time.sleep(0.06)
         trigger = time.perf_counter(), time.time_ns()
+        on_trigger(trigger)
         win32api.keybd_event(0x53, 0x1f, 0, 0)
         time.sleep(0.06)
         win32api.keybd_event(0x53, 0x1f, win32con.KEYEVENTF_KEYUP, 0)
@@ -157,13 +159,22 @@ def playback_onset(recorder, text, observation, state, capture=None):
         raise RuntimeError("Playback endpoint is not quiet enough for a reliable onset measurement.")
     observation[state + "BaselineRms"] = baseline
     observation[state + "ThresholdRms"] = max(.002, baseline * 8)
-    with fixture_clipboard(text):
-        started, trigger_ns = hotkey()
-        observation[state + "TriggerUnixNs"] = trigger_ns
+    with fixture_clipboard(text), ThreadPoolExecutor(max_workers=1) as executor:
+        # Drain loopback while the key press/release delays run. Blocking this
+        # reader for the hotkey's 120 ms can overrun a 20 ms capture buffer.
+        trigger = []
+        dispatched = executor.submit(hotkey, trigger.append)
+        submitted = time.perf_counter()
         consecutive = 0
         onset = None
-        while time.perf_counter() - started < 60:
+        while time.perf_counter() - (trigger[0][0] if trigger else submitted) < 60:
             samples = recorder.record(numframes=960)
+            if dispatched.done():
+                dispatched.result()
+            if not trigger:
+                continue
+            started, trigger_ns = trigger[0]
+            observation[state + "TriggerUnixNs"] = trigger_ns
             signal = rms(samples)
             if signal >= max(0.002, baseline * 8):
                 if not consecutive:

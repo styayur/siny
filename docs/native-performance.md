@@ -20,6 +20,7 @@ Keep models and any audio outside version control.
 ```powershell
 python scripts/measure_native.py smoke
 python scripts/measure_native.py matrix
+python scripts/measure_native.py controlled --tag controlled-
 python scripts/measure_native.py cancel
 python scripts/measure_native.py numbers
 python scripts/measure_offline.py
@@ -65,8 +66,13 @@ readiness need to be identified when assessing in-flight cancellation.
 
 The number corpus covers fourteen English, Chinese and mixed fixtures. Fixed
 normalization expectations remain part of the result. Kokoro generates the audio
-and SenseVoice returns a diagnostic transcript using local models. Human
-listening is required to judge actual language, pronunciation and naturalness.
+and SenseVoice returns a diagnostic transcript using local models. Report the
+actual transcript and its limitations for each fixture. Issue #11 requires
+verification of spoken pronunciation in both languages. Neither that issue nor
+`docs/acceptance.md` prescribes human listening as a mandatory method.
+Inverse text normalization can turn spoken numerals into digits, which obscures
+their spoken form. Additional recognition with that normalization disabled can
+provide more specific evidence. Human listening has not been performed.
 
 ## Network isolation
 
@@ -102,7 +108,7 @@ It starts a dedicated candidate process and terminates that child after each
 case. Use a quiet output endpoint and keep the desktop unlocked.
 
 ```powershell
-uv run --offline --python 3.12 --no-project --with soundcard==0.4.6 --with "numpy==1.26.4" --with psutil==7.2.2 --with pywin32==312 python scripts/measure_playback.py --archive dist/windows/siny-v0.1.0-alpha.2-windows-x64.zip --kokoro .test-model/kokoro-multi-lang-v1_0 --output work/playback-foreground.json --source (git rev-parse HEAD) --fixtures english_short mixed_short
+uv run --offline --python 3.12 --no-project --with soundcard==0.4.6 --with "numpy==1.26.4" --with psutil==7.2.2 --with pywin32==312 python scripts/measure_playback.py --archive dist/windows/siny-v0.1.0-alpha.3-windows-x64.zip --kokoro .test-model/kokoro-multi-lang-v1_0 --output work/playback-foreground.json --source (git rev-parse HEAD) --fixtures english_short mixed_short
 ```
 
 This command uses previously cached Python dependencies. Build verification
@@ -125,12 +131,17 @@ That transcript provides diagnostic evidence about generated speech.
 
 ## December 3, 2026 findings
 
-The measured production tree is `f2b4805b0f79fa2a5d891ad6ec81bb6eb19c17b9`.
+The historical GUI measurements below used production tree
+`f2b4805b0f79fa2a5d891ad6ec81bb6eb19c17b9`.
 PR head `4017262ac3e251ef9cd6a48d4839fa07996ead4e` and its CI merge commit
 `06c9c429921fa6a601d30f2b87ae12057dc5aa60` have this same tree.
 The candidate GUI binary SHA-256 is
 `8d15bd7fdc4f3206666f6bb28aefdfa68938689446cc57fd76c484619df33d1c`.
-Its package filename retains the Alpha.2 version string.
+Its package filename retains the Alpha.2 version string. Later runners identify
+`9578d4d506a428b4adacd72556f2e47f3c806e6a` as their caller source revision.
+The application commit, caller source and probe binary identities are recorded
+independently. A subsequent Alpha.3 release binary needs its own exact-commit
+native and desktop qualification.
 
 The native matrix completed 174/174 requests across 36 processes, with zero
 process timeouts and nine requests above 20 seconds. The probe uses the
@@ -183,14 +194,13 @@ retained under SHA-256
 Model reuse removes most repeated initialization work. Preloading spends that
 work earlier and retains hundreds of MiB. Shared CPU load and filesystem caches
 prevent a stable before/after improvement claim from these measurements.
-The evidence supports keeping the measured two-thread configuration while
-leaving the optimization criterion in #10 open.
+The later controlled comparison below informs the thread-default decision.
 
 ### Host load and the slower phase-three observations
 
-Siny requests ran sequentially within each measurement runner. The shared
-machine continued other work. None of these datasets establishes a whole-host
-serial, low-load experiment. The native runner sampled whole-host CPU throughout
+Siny requests in the initial matrix ran sequentially within each measurement
+runner while the shared machine continued other work. Those initial datasets
+do not establish a coordinated low-load experiment. The native runner sampled whole-host CPU throughout
 each process, including inference and idle windows. The following percentages
 include Siny's own inference load.
 
@@ -233,11 +243,95 @@ All fourteen fixed normalization expectations passed, followed by real local
 Kokoro synthesis and SenseVoice recognition. The diagnostic transcript retained
 the numbers in the English fixtures. Adjacent mixed text recognized “cats” as
 “guys”, and isolated English and Chinese numerals returned “3.” and “三？”
-respectively. These observations need language-aware listening before closing
-the actual-pronunciation criterion in #11. The issue names no mandatory owner.
+respectively. These normalized transcripts leave the spoken form of some
+numeric tokens unresolved. That is an evidence limitation to investigate under
+#11. The issue names no mandatory human-listening method or owner.
 
 Three cancellation/recovery runs completed. One trace establishes text
 readiness before cancellation, while two cancelled earlier. Cancellation return
 times ranged from 73 to 1367 ms and recovery from 919 to 1176 ms. This evidence
 covers the scheduler/backend path. The endpoint measurements above cover
 playback startup.
+
+## Controlled follow-up on December 3, 2026
+
+The coordinated native matrix ran 30 processes and 150 requests sequentially,
+rotating one, two and four threads and the two priming options. All requests
+completed, with zero timeouts and zero requests above 20 seconds. Whole-host
+CPU p50/p95 was 30/62%, including Siny. Compiler activity was absent from the
+samples and the shared VM was paused. Desktop and security processes remained
+active. Filesystem caches were uncontrolled.
+
+| Threads | Fixture | Warm first chunk p50/p95 ms |
+| --- | --- | --- |
+| 2 | English short | 1426 / 1580 |
+| 2 | Mixed short | 667 / 745 |
+| 4 | English short | 1321 / 1413 |
+| 4 | Mixed short | 445 / 662 |
+
+Model priming cost approximately 2.2–2.8 seconds and synthesis priming
+approximately 2.4–3.1 seconds. Those costs occur before the following request.
+Reuse avoids initialization in an already loaded backend. The default
+60-second idle unload releases most model memory. These observations support
+retaining lazy loading and two threads.
+
+The endpoint follow-up used the same GUI binary hash recorded above, with
+application commit `06c9c429921fa6a601d30f2b87ae12057dc5aa60`.
+The runner's source identifier was `9578d4d506a428b4adacd72556f2e47f3c806e6a`.
+These identifiers have distinct roles. The final release executable requires
+its own exact-binary qualification.
+
+The endpoint runner now drains loopback while another thread dispatches the
+shortcut, avoiding a 120 ms key-delay interruption in the 20 ms capture reader.
+Six independent processes rotated the two/four-thread order. All 24 requests
+completed. Calibration passed 6/6 times, with zero timeouts, requests above
+20 seconds or capture warnings. Whole-host CPU p50/p95 was 24.7/53.7%, with
+zero active compiler/VM samples.
+
+| Threads | Fixture | Cold endpoint p50/p95 ms | Warm endpoint p50/p95 ms |
+| --- | --- | --- | --- |
+| 2 | English short | 3598 / 9837 | 1518 / 1599 |
+| 2 | Mixed short | 2959 / 8938 | 797 / 798 |
+| 4 | English short | 3279 / 11437 | 1080 / 1298 |
+| 4 | Mixed short | 2517 / 13159 | 617 / 638 |
+
+Each cell has three independent process samples. Nearest-rank p95 is the
+maximum. Four threads lowered warm medians while the cold tails remained
+variable. The earlier failed four-thread observation remains part of the
+record. This configuration comparison leaves general short-text improvement
+unproven. Endpoint receipt measures rendered digital output and includes
+capture buffering and scheduling.
+
+The AppContainer run used a verified token with zero capabilities, a listener
+reachable from the host before and after execution, and a blocked child
+connection. All fourteen normalization fixtures completed real Kokoro synthesis
+and SenseVoice recognition. Recognition with ITN disabled returned `three`
+for isolated English `3`, `三` for its Chinese counterpart, and `十二` and
+`thirty` within the mixed fixture. Decimal/date punctuation and some English
+numbers remain normalized or omitted by the recognizer, and `cats` was
+recognized as `guys`. These transcripts support representative number-language
+routing while retaining the recognizer's limits.
+
+## Long-input preprocessing repair
+
+Number preparation previously searched source prefixes and suffixes again for
+each numeric token. Month detection also scanned and allocated the remaining
+word at each character. The source-order context cursors now retain the closest
+original language characters, and month detection bounds its work to the
+nine-letter longest accepted month name.
+
+A single optimized executable ran both implementations in alternating order,
+using the original voice catalog. At 40,000 characters, the numeric-fixture
+median fell from 782.4 to 4.8 ms and the long-word median from 741.9 to 0.98 ms.
+There were three samples per implementation and fixture. At the supported
+one-million-character input limit, the repaired implementation took 136.2 ms
+for the numeric fixture and 13.3 ms for the word fixture. Those maximum-size
+observations each have one sample.
+
+This comparison ran after the shared performance window was released and
+records host load alongside the measurements. The existing and repaired
+implementations produced identical prepared text and route records across
+15,000 generated input/voice cases. Existing numeral/date test expectations
+are retained, with added long-input and consumed-token context regressions.
+This measurement covers preprocessing alone. The model initialization and
+audio endpoint results above predate the repair.

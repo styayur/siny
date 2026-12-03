@@ -263,7 +263,7 @@ def succeeded(observation):
 
 
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("stage", choices=("smoke", "matrix", "numbers", "cancel", "summary"))
+parser.add_argument("stage", choices=("smoke", "matrix", "controlled", "numbers", "cancel", "summary"))
 parser.add_argument("--tag", default="")
 parser.add_argument("--output", type=Path, default=OUT)
 parser.add_argument("--program", type=Path, default=PROGRAM)
@@ -276,6 +276,16 @@ if Path(args.tag).name != args.tag and args.tag:
 results = []
 if args.stage == "smoke":
     results.append(run("benchmark", 2, "english_short", "none", 3, args.tag + "smoke"))
+elif args.stage == "controlled":
+    # Rotate configurations between blocks to reduce ordering and cache bias.
+    # Host coordination and telemetry are still required for a low-load claim.
+    configurations = [(2, "none"), (1, "none"), (4, "none"), (2, "model"), (2, "synthesis")]
+    for run_id in range(3):
+        order = configurations[run_id:] + configurations[:run_id]
+        for threads, prime in order:
+            for fixture in ("english_short", "mixed_short"):
+                results.append(run("benchmark", threads, fixture, prime, 5, args.tag + str(run_id)))
+    summarize()
 elif args.stage == "matrix":
     for run_id in range(3):
         for threads in (2, 1, 4):
