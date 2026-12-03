@@ -7,5 +7,7 @@ pub mod cli;
 pub mod migration;
 #[cfg(feature = "gui")]
 pub mod services;
+#[cfg(feature = "sherpa")]
+mod timing;
 #[cfg(feature = "gui")]
 pub mod tray;

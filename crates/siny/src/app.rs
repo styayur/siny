@@ -196,7 +196,9 @@ impl SinyApp {
         if self.devices.recording.is_some() || self.job.is_some() {
             return;
         }
-        match services::read_clipboard() {
+        let clipboard = services::read_clipboard();
+        crate::timing::mark("clipboard-read");
+        match clipboard {
             Ok(Some(text)) => {
                 self.text = text.clone();
                 self.submit(Operation::ReadStream(text));

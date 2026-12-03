@@ -12,7 +12,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = 'styayur/siny'
-TAG = 'v0.1.0-alpha.2'
+TAG = 'v0.1.0-alpha.3'
 DESKTOP_CHECKS = {'window_and_settings', 'legacy_import_preview', 'tray_open_hide_exit',
     'dictation_copy_read', 'auto_paste_delivery_and_guard', 'stream_playback_pause_resume_stop',
     'speech_wav_export', 'debug_wav_opt_in', 'device_capture_cancel_restart',
@@ -111,9 +111,9 @@ def main():
     probes = {name: sha256(probe_stage / name) for name in ['devices.exe', 'clipboard.exe']}
     desktop = checked_desktop(submitted_desktop, commit, verification['binary_sha256'], probes)
     (stage / 'desktop-acceptance.json').write_text(json.dumps(desktop, indent=2) + '\n', encoding='utf-8')
-    portable = stage / 'siny-v0.1.0-alpha.2-windows-x64.zip'
+    portable = stage / 'siny-v0.1.0-alpha.3-windows-x64.zip'
     with zipfile.ZipFile(portable) as archive:
-        prefix = 'siny-v0.1.0-alpha.2-windows-x64/'
+        prefix = 'siny-v0.1.0-alpha.3-windows-x64/'
         binary = archive.read(prefix + 'siny.exe')
         if hashlib.sha256(binary).hexdigest() != verification['binary_sha256']:
             raise ValueError('Portable binary identity mismatch')
@@ -133,14 +133,16 @@ def main():
     sums.write_text(''.join(sha256(path) + '  ' + path.name + '\n' for path in assets), encoding='utf-8')
     assets.append(sums)
     notes = stage / 'release-notes.md'
-    notes.write_text('''Windows x64 migration alpha: offline SenseVoice dictation and Kokoro reading, tray/background controls, configurable shortcuts, dictation copy and guarded opt-in paste, explicit legacy-config import, WAV CLI, named voices, live terminology/language settings, streamed long-text playback and atomic incremental WAV export. Debug capture retention defaults off and export is explicit. Production models/voice packs are installed separately. No user input, captured audio or generated speech is included; upstream source archives retain their original test fixtures.
+    notes.write_text('''Windows x64 Alpha.3 includes English-context numeral pronunciation fixes, bounded scanning during long-text number preparation, and opt-in local startup timing. The measurement tools cover model reuse, thread counts, priming, cancellation, enforced offline synthesis and Windows WASAPI endpoint receipt. Two inference threads and the 60-second idle unload remain the defaults. Short-sentence cold-start latency still varies, and the measured long-input preparation improvement does not establish a general playback-latency improvement.
+
+Offline SenseVoice dictation and Kokoro reading retain tray/background controls, configurable shortcuts, dictation copy and guarded opt-in paste, explicit legacy-config import, WAV CLI, named voices, live terminology/language settings, streamed long-text playback and atomic incremental WAV export. Debug capture retention defaults off and export is explicit. Production models/voice packs are installed separately.
 
 The sherpa 1.13.8 ABI is retained with source-built ONNX Runtime 1.28.3. Both application and native corresponding-source archives, original GPL/AGPL/third-party notices and SHA-256 checksums are supplied. The portable program is unsigned.
 
 The exact published executable and probe hashes are bound to desktop-acceptance.json. This records actual Windows device/desktop results and numerical resource samples, without text/audio/screenshots. Reading/export uses bounded queues rather than a two-minute total-audio cap. Reverse verification remains diagnostic and bounded. Physical Windows 10, every driver/voice and human intelligibility/WER are not claimed. Legacy migration/archival follows accepted delivery; alpha.1 assets and tag remain unchanged.
 
 Application commit: ''' + commit + '\nValidation: ' + run['html_url'] + '\nNative qualification: ' + native['native_validation_run'] + '\n', encoding='utf-8')
-    gh('release', 'create', TAG, '--repo', REPO, '--target', commit, '--draft', '--prerelease', '--title', 'Siny 0.1.0 alpha 2', '--notes-file', str(notes), *[str(path) for path in assets])
+    gh('release', 'create', TAG, '--repo', REPO, '--target', commit, '--draft', '--prerelease', '--title', 'Siny 0.1.0 alpha 3', '--notes-file', str(notes), *[str(path) for path in assets])
     downloaded = stage / 'draft-download'
     gh('release', 'download', TAG, '--repo', REPO, '--dir', str(downloaded))
     for path in assets:

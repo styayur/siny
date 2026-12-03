@@ -103,11 +103,15 @@ impl Backend for SherpaBackend {
         check_cancel(cancel)?;
         let voice = self.settings.voice;
         let speed = self.settings.speed;
+        crate::timing::mark("model-start");
         let engine = self.tts()?;
+        crate::timing::mark("model-ready");
         if !engine.voices().iter().any(|v| v.id == voice) {
             return Err("Voice ID is absent from this model".into());
         }
-        for segment in tinytts::text_segmenter::speech_segments(text, voice) {
+        let segments = tinytts::text_segmenter::speech_segments(text, voice);
+        crate::timing::mark("language-and-text-ready");
+        for (index, segment) in segments.into_iter().enumerate() {
             check_cancel(cancel)?;
             let chunk = engine
                 .synthesize(&segment, voice, speed, cancel)
@@ -117,6 +121,9 @@ impl Backend for SherpaBackend {
                 sample_rate: chunk.sample_rate,
             };
             audio.validate(120)?;
+            if index == 0 {
+                crate::timing::mark("first-audio");
+            }
             emit(audio)?;
         }
         check_cancel(cancel)
