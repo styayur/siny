@@ -55,7 +55,11 @@ impl Devices {
                 samples: audio.samples,
                 sample_rate: audio.sample_rate,
             })
-            .map_err(|e| e.to_string())?;
+            .map_err(|e| {
+                let error = player.error().unwrap_or_else(|| e.to_string());
+                crate::timing::playback("error", &error);
+                error
+            })?;
         self.player = Some(player);
         Ok(())
     }
