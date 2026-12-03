@@ -167,6 +167,9 @@ def playback_onset(recorder, text, observation, state, capture=None):
         submitted = time.perf_counter()
         consecutive = 0
         onset = None
+        observation[state + "PeakRms"] = 0.0
+        observation[state + "BlocksObserved"] = 0
+        observation[state + "MaxConsecutiveAboveThreshold"] = 0
         while time.perf_counter() - (trigger[0][0] if trigger else submitted) < 60:
             samples = recorder.record(numframes=960)
             if dispatched.done():
@@ -176,6 +179,8 @@ def playback_onset(recorder, text, observation, state, capture=None):
             started, trigger_ns = trigger[0]
             observation[state + "TriggerUnixNs"] = trigger_ns
             signal = rms(samples)
+            observation[state + "PeakRms"] = max(observation[state + "PeakRms"], signal)
+            observation[state + "BlocksObserved"] += 1
             if signal >= max(0.002, baseline * 8):
                 if not consecutive:
                     onset = (time.perf_counter() - started) * 1000
@@ -184,6 +189,8 @@ def playback_onset(recorder, text, observation, state, capture=None):
                 if capture is not None:
                     capture.append(samples.mean(axis=1))
                 consecutive += 1
+                observation[state + "MaxConsecutiveAboveThreshold"] = max(
+                    observation[state + "MaxConsecutiveAboveThreshold"], consecutive)
                 if consecutive >= 3:
                     if capture is not None:
                         silence = 0
@@ -291,6 +298,8 @@ def run(args, captured_warnings):
                 environment = os.environ.copy()
                 trace = args.output.parent / f"siny-timing-{uuid.uuid4().hex}.log"
                 environment["SINY_TIMING_OUTPUT"] = str(trace.resolve())
+                playback_trace = trace.with_suffix(".playback.log")
+                environment["SINY_PLAYBACK_OUTPUT"] = str(playback_trace.resolve())
                 process = subprocess.Popen([program], cwd=program.parent, env=environment,
                                            creationflags=subprocess.CREATE_NO_WINDOW)
                 try:
@@ -306,7 +315,8 @@ def run(args, captured_warnings):
                     row = {"fixture": fixture, "pid": process.pid,
                            "candidateForeground": args.visibility == "foreground",
                            "trayHidden": args.visibility == "tray",
-                           "coldIdle": idle(psutil.Process(process.pid)), "trace": trace.name}
+                           "coldIdle": idle(psutil.Process(process.pid)), "trace": trace.name,
+                           "playbackTrace": playback_trace.name}
                     report["latestAttempt"] = row
                     observations.append(row)
                     with device.recorder(samplerate=48000, blocksize=960) as recorder:
@@ -332,6 +342,10 @@ def run(args, captured_warnings):
     finally:
         for row in observations:
             events = []
+            playback_trace = args.output.parent / row["playbackTrace"]
+            row["playbackDiagnostics"] = (
+                playback_trace.read_text(encoding="utf-8").splitlines()
+                if playback_trace.exists() else [])
             trace = args.output.parent / row["trace"]
             if trace.exists():
                 for line_number, line in enumerate(trace.read_text(encoding="utf-8").splitlines(), start=1):

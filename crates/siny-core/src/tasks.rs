@@ -315,6 +315,85 @@ mod tests {
         }
         fn unload(&mut self) {}
     }
+
+    #[test]
+    fn streaming_backpressure_releases_on_failure_or_cancel_and_worker_recovers() {
+        struct Streaming {
+            generated: Arc<std::sync::atomic::AtomicUsize>,
+        }
+        impl Backend for Streaming {
+            fn recognize(&mut self, _: &Audio, _: &Cancel) -> Result<String> {
+                Ok("recognized".into())
+            }
+            fn synthesize(&mut self, _: &str, _: &Cancel) -> Result<Audio> {
+                Ok(Audio {
+                    samples: vec![0.1; 160],
+                    sample_rate: 16_000,
+                })
+            }
+            fn synthesize_stream(
+                &mut self,
+                text: &str,
+                cancel: &Cancel,
+                emit: &mut dyn FnMut(Audio) -> Result<()>,
+            ) -> Result<()> {
+                for _ in 0..16 {
+                    let audio = self.synthesize(text, cancel)?;
+                    self.generated.fetch_add(1, Ordering::Release);
+                    emit(audio)?;
+                }
+                Ok(())
+            }
+            fn unload(&mut self) {}
+        }
+        for disconnect in [true, false] {
+            let generated = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+            let worker = Scheduler::new(
+                Streaming {
+                    generated: generated.clone(),
+                },
+                Settings::default(),
+            )
+            .unwrap();
+            let mut job = worker
+                .submit(Operation::ReadStream("speech".into()))
+                .unwrap();
+            let deadline = std::time::Instant::now() + Duration::from_secs(3);
+            while generated.load(Ordering::Acquire) <= STREAM_QUEUE_CAPACITY {
+                assert!(std::time::Instant::now() < deadline);
+                std::thread::yield_now();
+            }
+            assert!(matches!(
+                job.result.try_recv(),
+                Err(mpsc::TryRecvError::Empty)
+            ));
+            if disconnect {
+                drop(job.audio.take());
+            } else {
+                job.cancel();
+            }
+            let error = job
+                .result
+                .recv_timeout(Duration::from_secs(3))
+                .unwrap()
+                .unwrap_err();
+            assert_eq!(
+                error,
+                if disconnect {
+                    "Playback consumer closed"
+                } else {
+                    "Cancelled"
+                }
+            );
+            let next = worker.submit(Operation::Read("recovered".into())).unwrap();
+            assert!(next
+                .result
+                .recv_timeout(Duration::from_secs(3))
+                .unwrap()
+                .is_ok());
+        }
+    }
+
     #[test]
     fn cancelled_native_result_is_discarded_and_worker_recovers() {
         struct Slow {

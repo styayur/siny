@@ -56,7 +56,7 @@ impl Pipeline {
 
         let (tx, rx) = queue::bounded(queue::QUEUE_CAPACITY);
         let player = Player::new()?;
-        player.start_feeding(rx)?;
+        player.start_receiving(rx, |chunk| chunk)?;
 
         let _ = spawn_producer(
             ProducerRequest {
@@ -114,7 +114,9 @@ impl Pipeline {
     }
 
     pub fn error(&self) -> Option<String> {
-        self.error.lock().unwrap().clone()
+        self.player
+            .error()
+            .or_else(|| self.error.lock().unwrap().clone())
     }
 
     /// True once generation finished and the player drained its queue.
