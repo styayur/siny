@@ -1,8 +1,5 @@
 name: Native runtime security rebuild
 on:
-  push:
-    branches: [codex/siny-unified-runtime]
-    paths: ['.github/workflows/native-security.yml', 'scripts/native-security-build.ps1', 'native/ort/**', 'scripts/package_native.py']
   workflow_dispatch:
 permissions:
   contents: read
