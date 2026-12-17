@@ -3,11 +3,18 @@
 Lightweight native offline dictation and speech for Windows x64. SenseVoice recognizes;
 Kokoro reads. Both models remain separate and load only when requested.
 
-**Windows migration alpha.** Product migration is accepted against an exact released
-binary and its desktop/native verification, not a branch label. See [acceptance](docs/acceptance.md).
-The published [alpha.1](https://github.com/styayur/siny/releases/tag/v0.1.0-alpha.1)
-retains its qualified original bytes. Migration scope and acceptance follow the
-[product parity matrix](docs/parity-matrix.md).
+[Download Windows x64 alpha.3](https://github.com/styayur/siny/releases/tag/v0.1.0-alpha.3) · [简体中文](https://github.com/styayur/siny/blob/main/README.zh-CN.md) · [Acceptance](docs/acceptance.md) · [Migration limits](docs/parity-matrix.md)
+
+**Alpha.** Compare the portable ZIP with `SHA256SUMS.txt`, extract the entire
+archive and install the models before starting Siny. The instructions below
+describe this checkout. For the exact capabilities of an older binary, see
+its release notes and verification files.
+
+No account, server, telemetry, updater or runtime downloads. Models are **not** included.
+Install the reviewed models separately under `models/sensevoice` and `models/kokoro`
+next to `siny.exe`; see the imported [SenseVoice](crates/tinystt/docs/model-provenance.md)
+and [Kokoro](crates/tinytts/docs/model-provenance.md) provenance. Absolute model paths
+can be saved in Settings. Configuration is `config/siny.toml` beside the executable.
 
 ## Use
 
@@ -21,11 +28,8 @@ Pause, Resume and Stop control streamed playback. **Export speech WAV** renders 
 editor incrementally to an explicitly selected file, without retaining the whole
 document's PCM in memory. Cancellation/error keeps an existing destination intact.
 
-No account, server, telemetry, updater or runtime downloads. Models are **not** included.
-Install the reviewed models separately under `models/sensevoice` and `models/kokoro`
-next to `siny.exe`; see the imported [SenseVoice](crates/tinystt/docs/model-provenance.md)
-and [Kokoro](crates/tinytts/docs/model-provenance.md) provenance. Absolute model paths
-can be saved in Settings. Configuration is `config/siny.toml` beside the executable.
+## Settings and privacy
+
 Language, dictation shortcut, idle timeout, auto-paste and shared terms are editable
 in Settings. Changes apply after **Save & apply**, without restarting; failed saves
 keep the previous active settings. **Import TinySTT/TinyTTS config** reads an explicitly

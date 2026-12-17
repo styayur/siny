@@ -1,0 +1,31 @@
+# Siny
+
+在 Windows x64 上离线听写和朗读。SenseVoice 负责识别，Kokoro 负责合成，两者按需加载。
+
+[下载 alpha.3](https://github.com/styayur/siny/releases/tag/v0.1.0-alpha.3) · [English](README.md) · [验收记录](docs/acceptance.md) · [迁移范围](docs/parity-matrix.md)
+
+## 安装
+
+根据 `SHA256SUMS.txt` 校验便携 ZIP 后完整解压。模型需单独安装，程序运行时不会自动下载。
+在 `siny.exe` 旁分别建立 `models/sensevoice` 与 `models/kokoro`，按 [SenseVoice](crates/tinystt/docs/model-provenance.md) 和 [Kokoro](crates/tinytts/docs/model-provenance.md) 的来源说明准备文件。也可在设置中指定绝对路径。
+
+## 听写与朗读
+
+下列功能对应当前源码，旧版二进制的支持范围以各自发布记录为准。
+
+- 按住 Ctrl+Alt+D 听写，结果复制到剪贴板。自动粘贴默认关闭，开启后仅对仍有焦点的原应用生效。
+- 按 Ctrl+Alt+S 朗读剪贴板，或在编辑器中朗读、导出 WAV。反向验证仅用于诊断。
+- 可用命令行识别文件，无需麦克风。文本输出至标准输出，WAV 上限为 256 MiB 和一小时。
+
+```powershell
+.\siny.exe --file .\sample.wav --model-dir .\models\sensevoice --language en --num-threads 2
+```
+
+麦克风录音上限 60 秒，朗读和导出最多 100 万字符。录音会停止播放。默认不保留录音，开启后仅临时留在内存，保存调试录音必须手动选择。
+关闭窗口默认继续在托盘运行，可用 **Exit Siny** 退出。设置保存在 `config/siny.toml`，导入旧配置需预览确认。
+
+## 构建和许可
+
+构建需要 Windows x64、稳定版 MSVC Rust 和 MSVC 14.51 或更新版本。Windows 10 尚未通过真机验证。见[构建命令](README.md#build-and-verify)。
+
+Siny 与 TinySTT 采用 [AGPL-3.0-only](LICENSE)，TinyTTS 保留 [GPL-3.0-or-later](LICENSE-GPL-3.0)。组合程序适用两项许可的第 13 条，包括网络交互义务。请保留原许可与[第三方声明](THIRD_PARTY_NOTICES.md)。
