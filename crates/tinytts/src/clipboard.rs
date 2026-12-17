@@ -74,6 +74,14 @@ mod tests {
     }
 
     #[test]
+    fn decodes_a_surrogate_pair_without_reading_past_the_terminator() -> Result<()> {
+        let bytes = [0x3d, 0xd8, 0x03, 0xde, 0, 0, 0x00, 0xd8];
+        assert_eq!(decode_text(&bytes)?, Some("😃".into()));
+        assert!(decode_text(&bytes[..4]).is_err());
+        Ok(())
+    }
+
+    #[test]
     fn rejects_odd_unterminated_and_oversized_allocations() {
         for bytes in [&[][..], &[65][..], &[65, 0][..]] {
             assert!(decode_text(bytes).is_err());
