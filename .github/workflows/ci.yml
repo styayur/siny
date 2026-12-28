@@ -82,7 +82,7 @@ jobs:
       - name: Portable package, notices and corresponding application source
         run: python scripts/package_windows.py
       - name: Bind portable candidate, source bundle, SDK and tested inputs
-        uses: styayur/portfolio-governance/actions/build-receipt@78607e42d125af76dce2f88b5925d9794cb28e0a
+        uses: styayur/pfgav/actions/build-receipt@78607e42d125af76dce2f88b5925d9794cb28e0a
         with:
           directory: dist/windows
           inputs: |
