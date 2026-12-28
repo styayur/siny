@@ -98,6 +98,10 @@ They verify archive size and SHA-256 before extracting and reject unsafe archive
 The acceptance report binds the extracted files to each pinned archive, the CLI,
 probes, libraries, lockfile, source commit and run attempt. Packaging rechecks these
 inputs. No model or generated audio is published as an artifact.
+Windows CI retains a separate build receipt for the portable ZIP, source archive,
+checksums and verification report. It records member hashes and the full Cargo
+lockfile inventory, including dependencies outside the Windows build. This is
+a candidate record only. It does not qualify a release or prove binary linkage.
 
 `cargo test -p siny-core` exercises shared services without native inference.
 `cargo build -p siny --no-default-features --features sherpa` enables a headless backend;
