@@ -36,7 +36,7 @@ Set-Location ./target/release
 ```powershell
 New-Item -ItemType Directory -Force models | Out-Null
 curl.exe -L -o kokoro.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-multi-lang-v1_0.tar.bz2
-$expected = '60703707BC05CCD48D60E1EB723F38B07D6E474795A0B6A588D7220400E0F7A4'
+$expected = '554078E536E7F426BE00F3BDA601307DBC26B3BAA3607AF962ABE61FE167C25C'
 if ((Get-FileHash ./kokoro.tar.bz2 -Algorithm SHA256).Hash -ne $expected) { throw 'Model checksum mismatch' }
 tar -tf ./kokoro.tar.bz2 | Select-Object -First 15
 tar -xf ./kokoro.tar.bz2 -C ./models
@@ -57,7 +57,7 @@ models/kokoro/
 config/config.toml   # created when settings are saved
 ```
 
-归档大小为 349,886,476 字节，各组成部分有独立条款，见[模型来源](docs/model-provenance.md)与[第三方声明](THIRD_PARTY_NOTICES.md)。应用不会自动下载模型；缺失错误会显示搜索路径。
+归档大小为 349,894,751 字节，各组成部分有独立条款，见[模型来源](docs/model-provenance.md)与[第三方声明](THIRD_PARTY_NOTICES.md)。应用不会自动下载模型；缺失错误会显示搜索路径。
 
 ```powershell
 .\TinyTTS.exe

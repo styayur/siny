@@ -10,8 +10,8 @@ import urllib.request
 
 ROOT=Path(__file__).resolve().parents[1]
 NAME='kokoro-multi-lang-v1_0'
-SIZE=349886476
-SHA256='60703707bc05ccd48d60e1eb723f38b07d6e474795a0b6a588d7220400e0f7a4'
+SIZE=349894751
+SHA256='554078e536e7f426be00f3bda601307dbc26b3baa3607af962abe61fe167c25c'
 
 
 def prepare(archive_dir=None):
@@ -39,13 +39,13 @@ def prepare(archive_dir=None):
         names=set()
         for member in members:
             path=PurePosixPath(member.name)
-            if path.is_absolute() or '..' in path.parts or not path.parts or path.parts[0]!=NAME or not(member.isfile() or member.isdir()) or member.name in names:
+            if '\\' in member.name or ':' in member.name or path.is_absolute() or '..' in path.parts or not path.parts or path.parts[0]!=NAME or not(member.isfile() or member.isdir()) or member.name in names:
                 raise ValueError('Unsafe model archive member')
             names.add(member.name)
         source.extractall(destination,members=members,filter='data')
     model=destination/NAME
     if (model/'voices.bin').stat().st_size!=54*510*256*4:raise ValueError('Unexpected reviewed voice-table shape')
-    (destination/'verification.json').write_text(json.dumps(dict(archive_sha256=digest,size=SIZE,speakers=54,redistributed=False),indent=2)+'\n',encoding='utf-8')
+    (destination/'kokoro-verification.json').write_text(json.dumps(dict(archive_sha256=digest,size=SIZE,speakers=54,redistributed=False),indent=2)+'\n',encoding='utf-8')
     return model.resolve()
 
 

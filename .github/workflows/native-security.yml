@@ -23,16 +23,19 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # originally v7, v7.1.0
         with:
           python-version: '3.12'
-      - name: Build patched implementation, preserve sherpa 1.13.8 ABI
-        run: ./scripts/native-security-build.ps1
       - name: Prepare reviewed models
         run: |
           python scripts/prepare_model.py --github-env
-          python scripts/prepare_sensevoice.py --github-env
+      - name: Verify the recognition model separately
+        run: python scripts/prepare_sensevoice.py --github-env
+      - name: Build patched implementation, preserve sherpa 1.13.8 ABI
+        run: ./scripts/native-security-build.ps1
       - name: Actual model compatibility on the rebuilt native runtime
         env:
           SINY_EXPECT_ORT_VERSION: 1.28.3
         run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          cargo build --locked --release -p siny
           cargo build --locked --release -p siny --example acceptance
           cargo build --locked --release -p tinytts --example native_model_acceptance
           python scripts/check_acceptance.py

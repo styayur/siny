@@ -32,5 +32,5 @@ for case in report['cases']:
     rms=math.sqrt(sum((sample/32768)**2 for sample in samples)/len(samples))
     assert 0.001<rms<0.9
     case.update(wav_sha256=hashlib.sha256(file.read_bytes()).hexdigest(),seconds=len(samples)/24000,pcm_rms=rms)
-report.update(build_profile=profile,model_sha256='60703707bc05ccd48d60e1eb723f38b07d6e474795a0b6a588d7220400e0f7a4',paid_or_remote_model_calls=0,synthetic_text_only=True,limits=['No independent linguistic-intelligibility assessment','Physical output-device and GUI acceptance are separate local checks; this process verifies actual native inference and PCM exports.'])
+report.update(build_profile=profile,model_sha256='554078e536e7f426be00f3bda601307dbc26b3baa3607af962abe61fe167c25c',paid_or_remote_model_calls=0,synthetic_text_only=True,limits=['No independent linguistic-intelligibility assessment','Physical output-device and GUI acceptance are separate local checks; this process verifies actual native inference and PCM exports.'])
 (output/'report.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')

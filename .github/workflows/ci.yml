@@ -14,6 +14,9 @@ jobs:
   windows:
     runs-on: windows-latest
     timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # originally v7, v7.0.1
         with:
@@ -30,12 +33,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          $PSNativeCommandUseErrorActionPreference = $true
           python -m unittest discover -s tests
           python scripts/prepare_native.py --github-env
       - name: Format
         run: cargo fmt --all -- --check
       - name: Backend and GUI feature boundaries
         run: |
+          $PSNativeCommandUseErrorActionPreference = $true
           cargo check --locked -p siny --no-default-features --lib
           cargo check --locked -p siny --no-default-features --features sherpa --lib
       - name: Lint
@@ -44,10 +49,12 @@ jobs:
         run: cargo test --locked --workspace --all-features
       - name: Security, no advisory exclusions
         run: |
+          $PSNativeCommandUseErrorActionPreference = $true
           cargo install cargo-audit --version 0.22.2 --locked
           cargo audit
       - name: Release and native probes
         run: |
+          $PSNativeCommandUseErrorActionPreference = $true
           cargo build --locked --release -p siny
           cargo build --locked --release -p siny --example acceptance
           cargo build --locked --release -p siny --example devices
@@ -56,7 +63,8 @@ jobs:
       - name: Explicitly prepare reviewed models
         run: |
           python scripts/prepare_model.py --github-env
-          python scripts/prepare_sensevoice.py --github-env
+      - name: Verify the recognition model separately
+        run: python scripts/prepare_sensevoice.py --github-env
       - name: Actual inference, cancellation, recovery and reverse recognition
         env:
           SINY_EXPECT_ORT_VERSION: 1.28.3

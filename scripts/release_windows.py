@@ -85,6 +85,8 @@ def main():
     run = checked_run(args.run, commit)
     if run['name'] != 'Siny validation' or run['event'] != 'push' or run['head_branch'] != 'main':
         raise ValueError('Main push validation required')
+    if run['path'] != '.github/workflows/ci.yml' or run['repository']['full_name'] != REPO:
+        raise ValueError('Unexpected validation workflow')
     native = json.loads((ROOT / 'docs/native-sdk.json').read_text())
     native_run = native['native_validation_run'].rsplit('/', 1)[1]
     checked_run(native_run, native['application_commit'])
@@ -106,6 +108,12 @@ def main():
     verification = json.loads((stage / 'verification.json').read_text())
     if verification['application_commit'] != commit or verification['ort_version'] != '1.28.3' or verification['native_sdk_sha256'] != native['archive_sha256']:
         raise ValueError('Portable package provenance mismatch')
+    inputs = verification['acceptance']['inputs']
+    if (inputs['commit'] != commit or inputs['run_id'] != args.run or inputs['run_attempt'] != str(run['run_attempt'])
+            or inputs['binaries']['siny'] != verification['binary_sha256']
+            or inputs['lock_sha256'] != sha256(ROOT / 'Cargo.lock')
+            or inputs['libraries'] != {row['name']: row['sha256'] for row in native['libraries']}):
+        raise ValueError('Windows acceptance binding mismatch')
     probe_stage = stage / 'probes'
     gh('run', 'download', args.run, '--repo', REPO, '--name', 'windows-device-probe', '--dir', str(probe_stage))
     probes = {name: sha256(probe_stage / name) for name in ['devices.exe', 'clipboard.exe']}

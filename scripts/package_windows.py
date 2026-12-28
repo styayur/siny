@@ -24,6 +24,8 @@ def command(args, **kwargs):
 def main():
     native = json.loads((ROOT / 'docs/native-sdk.json').read_text())
     report = json.loads((ROOT / 'work/acceptance/report.json').read_text())
+    import acceptance_inputs
+    acceptance_inputs.verify(report)
     log = (ROOT / 'work/acceptance/acceptance.log').read_text(encoding='utf-8')
     if 'LINKED_ORT_VERSION=1.28.3' not in log or 'OOV word skipped' in log:
         raise ValueError('Actual secure-runtime acceptance missing')
@@ -74,6 +76,9 @@ Native source SHA-256: ''' + native['source_sha256'] + '\nApplication commit: ' 
                     native_sdk_sha256=native['archive_sha256'], ort_version='1.28.3',
                     validation_run='https://github.com/styayur/siny/actions/runs/' + os.environ.get('GITHUB_RUN_ID', 'local'),
                     acceptance=report, limits='Unsigned alpha. Desktop/device acceptance is supplied separately for this exact binary before publication. No human listening/WER or broad hardware-coverage claim.')
+    if (report['inputs']['binaries']['siny'] != metadata['binary_sha256']
+            or report['inputs']['libraries'] != {row['name']: row['sha256'] for row in native['libraries']}):
+        raise ValueError('Windows package differs from acceptance')
     (portable / 'verification.json').write_text(json.dumps(metadata, indent=2) + '\n', encoding='utf-8')
     with zipfile.ZipFile(dist / (NAME + '.zip'), 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
         for path in sorted(portable.rglob('*')):
