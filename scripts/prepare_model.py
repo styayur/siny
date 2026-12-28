@@ -52,6 +52,7 @@ def prepare(archive_dir=None):
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--archive-dir');parser.add_argument('--github-env',action='store_true')
     args=parser.parse_args();model=prepare(args.archive_dir)
+    print(model)
     if args.github_env:
         with Path(os.environ['GITHUB_ENV']).open('a',encoding='utf-8') as stream:stream.write('TINY_TTS_TEST_MODEL='+str(model)+'\n')
 

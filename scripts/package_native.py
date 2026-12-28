@@ -26,6 +26,8 @@ def main():
     if commit != ORT_COMMIT:
         raise ValueError('Native source identity mismatch')
     report = json.loads((ROOT / 'work/acceptance/report.json').read_text())
+    import acceptance_inputs
+    acceptance_inputs.verify(report)
     log = (ROOT / 'work/acceptance/acceptance.log').read_text(encoding='utf-8')
     if 'LINKED_ORT_VERSION=1.28.3' not in log or 'OOV word skipped' in log:
         raise ValueError('Actual patched inference evidence missing')
@@ -115,9 +117,12 @@ components retain their individual grants. There is no warranty.
                             legal_path(legal / row['name'], name).write_bytes(archive.extractfile(member).read())
     sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     manifest = dict(sherpa_abi='1.13.8', ort_version='1.28.3', ort_source_commit=commit,
+        acceptance_sha256=digest(ROOT / 'work/acceptance/report.json'),
         application_commit=sha, source_bundle=source_bundle.name, source_sha256=digest(source_bundle),
         native_validation_run='https://github.com/styayur/siny/actions/runs/' + os.environ['GITHUB_RUN_ID'],
         libraries=[dict(name=p.name, sha256=digest(p), bytes=p.stat().st_size) for p in sorted((sdk / 'lib').glob('*.lib'))])
+    if report['inputs']['libraries'] != {row['name']: row['sha256'] for row in manifest['libraries']}:
+        raise ValueError('Native SDK libraries differ from acceptance')
     (sdk / 'verification.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
     (sdk / 'SOURCE.txt').write_text('Corresponding source: siny-corresponding-source.tar.gz supplied alongside this archive.\nSHA-256: ' + manifest['source_sha256'] + '\n', encoding='utf-8')
     archive_path = dist / (NAME + '.tar.bz2')

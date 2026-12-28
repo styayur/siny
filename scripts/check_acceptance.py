@@ -3,7 +3,9 @@ import json,os,subprocess,time,tomllib
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 output=ROOT/'work/acceptance';output.mkdir(parents=True,exist_ok=True)
-reports={}
+import acceptance_inputs
+(output/'report.json').unlink(missing_ok=True)
+reports={'inputs': acceptance_inputs.snapshot(compare_members=True)}
 for binary in ['native_model_acceptance','acceptance']:
     exe=ROOT/'target/release/examples'/(binary+('.exe' if os.name=='nt' else ''))
     started=time.perf_counter()
@@ -24,5 +26,6 @@ invalid=subprocess.run([str(app),'--file','missing.wav','--num-threads','3'],cwd
 if invalid.returncode!=2:raise AssertionError('CLI invalid arguments must exit 2')
 reports['cli']={'returncode':cli.returncode,'official_sample_phrase_present':True,'invalid_arguments_exit':invalid.returncode}
 reports['limits']=['Round-trip recognition is diagnostic, not human listening or WER benchmark','Official upstream en.wav uses a partial reference check','Physical microphone/output and desktop acceptance are separate','No model or audio redistribution']
+acceptance_inputs.verify(reports)
 (output/'report.json').write_text(json.dumps(reports,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 print(json.dumps(reports['siny'],ensure_ascii=False))

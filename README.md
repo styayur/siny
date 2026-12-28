@@ -91,10 +91,13 @@ python -m unittest discover -s tests
 
 For real inference, explicitly download the pinned models using `scripts/prepare_model.py`
 and `scripts/prepare_sensevoice.py`, set `TINY_TTS_TEST_MODEL` and `SINY_TEST_ASR` to their
-printed directory names under `.test-model`, build both acceptance examples as in CI,
+printed directory names under `.test-model`, keep `SHERPA_ONNX_LIB_DIR` set, build the
+release CLI and both release acceptance examples as in CI,
 then run `python scripts/check_acceptance.py`. Those scripts are developer tools only.
 They verify archive size and SHA-256 before extracting and reject unsafe archive members.
-No model or generated audio is published as an artifact.
+The acceptance report binds the extracted files to each pinned archive, the CLI,
+probes, libraries, lockfile, source commit and run attempt. Packaging rechecks these
+inputs. No model or generated audio is published as an artifact.
 
 `cargo test -p siny-core` exercises shared services without native inference.
 `cargo build -p siny --no-default-features --features sherpa` enables a headless backend;

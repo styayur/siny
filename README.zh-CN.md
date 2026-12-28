@@ -26,6 +26,6 @@
 
 ## 构建和许可
 
-构建需要 Windows x64、稳定版 MSVC Rust 和 MSVC 14.51 或更新版本。Windows 10 尚未通过真机验证。见[构建命令](README.md#build-and-verify)。
+构建需要 Windows x64、稳定版 MSVC Rust 和 MSVC 14.51 或更新版本。Windows 10 尚未通过真机验证。见[构建命令](README.md#build-and-verify)。原生验收需构建发行模式的命令行程序与两个验收程序，并保留原生库路径。验收会逐文件对照两个模型归档，打包时复核模型、程序、库、锁文件、提交与运行批次。
 
 Siny 与 TinySTT 采用 [AGPL-3.0-only](LICENSE)，TinyTTS 保留 [GPL-3.0-or-later](LICENSE-GPL-3.0)。组合程序适用两项许可的第 13 条，包括网络交互义务。请保留原许可与[第三方声明](THIRD_PARTY_NOTICES.md)。
