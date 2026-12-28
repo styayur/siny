@@ -48,6 +48,7 @@ jobs:
           cargo audit
       - name: Release and native probes
         run: |
+          $PSNativeCommandUseErrorActionPreference = $true
           cargo build --locked --release -p siny
           cargo build --locked --release -p siny --example acceptance
           cargo build --locked --release -p siny --example devices
@@ -56,7 +57,8 @@ jobs:
       - name: Explicitly prepare reviewed models
         run: |
           python scripts/prepare_model.py --github-env
-          python scripts/prepare_sensevoice.py --github-env
+      - name: Verify the recognition model separately
+        run: python scripts/prepare_sensevoice.py --github-env
       - name: Actual inference, cancellation, recovery and reverse recognition
         env:
           SINY_EXPECT_ORT_VERSION: 1.28.3

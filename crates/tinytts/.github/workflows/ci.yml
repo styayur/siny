@@ -55,7 +55,7 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: .test-model/*.tar.bz2
-          key: kokoro-v1-54-speakers-60703707
+          key: kokoro-v1-54-speakers-554078e5
       - name: Prepare the explicitly reviewed acceptance model
         run: python scripts/prepare_model.py --github-env
       - name: Actual native inference, cancellation and WAV acceptance
