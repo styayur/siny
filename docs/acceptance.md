@@ -1,21 +1,27 @@
 # Acceptance and migration gate
 
-Status: PARTIAL — implementation and real execution in progress. CI success is not itself
-proof of real microphone, output-device, shortcut or GUI acceptance.
+The original [migration plan](parity-matrix.md) covered tray controls, background
+operation, dictation copy and opt-in paste, legacy settings import, the WAV CLI,
+editable language, terms and idle settings, named voices, optional debug recording
+and streamed reading and WAV export. TinySTT and TinyTTS are now archived.
 
-Required before replacement/archival: actual SenseVoice sample inference, Kokoro English,
-Chinese, speed/voice coverage, unknown-word regression, reverse verification, cancellation,
-recovery, microphone capture, playback pause/resume/stop, clipboard/hotkeys, resource and
-licence inventory. Run the CI probes against the exact release SHA. Keep model/audio inputs
-local; publish numerical reports and hashes only.
+[Alpha.2](https://github.com/styayur/siny/releases/tag/v0.1.0-alpha.2) records the
+migration build and known clipboard latency and numeral pronunciation issues.
+[Alpha.3](https://github.com/styayur/siny/releases/tag/v0.1.0-alpha.3) records
+Windows 11 x64 checks for commit `a04f29d5b73f1ff153f3f7954ca1c75f70703bb6`,
+including a slow cold request and capture warnings. See `desktop-acceptance.json`
+and `verification.json` on each release. Physical Windows 10 compatibility and
+general speech accuracy remain unverified.
 
-The next-alpha source implements tray controls/background logic, dictation copy and guarded
-opt-in paste, explicit legacy-config preview/import, WAV CLI, live language/terms/idle settings,
-named model voices, optional capture retention/debug export, incremental long-text reading and
-atomic streamed WAV export. [Migration contract](parity-matrix.md) defines the actual old-app
-capabilities and acceptance owner. Code implementation is not final Windows product acceptance.
-Original repositories stay open until exact-main/release and real Windows checks qualify the
-new build. Neither repository currently has an open user issue to transfer.
+## Checks for a new build
+
+Run the probes against the exact candidate. Check SenseVoice inference, Kokoro
+English and Chinese speech, speed and voice coverage, unknown words, reverse
+verification, cancellation and recovery. Exercise microphone capture, playback
+pause/resume/stop, clipboard, shortcuts and the GUI on Windows. Check resource
+use and the licence inventory separately. A passing CI run covers only the
+tests it ran. Keep model and audio inputs local. Publish numerical reports and
+hashes only.
 
 ## DSP evaluation
 
@@ -38,7 +44,7 @@ transform, and reverse recognition is an explicit diagnostic vulnerable to corre
 
 Desktop reader/dictator, one editable transcript, Listen → Text → Speak strip, adjacent
 record/read actions, visible reverse transcript. Neutral paper/graphite and blue focus use
-the inherited egui 0.37 accessible controls, 4 px spacing base and 40 px action height.
+egui controls (0.37 at migration, 0.38 in this workspace), 4 px spacing base and 40 px action height.
 No dashboard cards, animations or chat bubbles. Real window inspection is required.
 
 The first integrated native round trip failed at 0.833 because SenseVoice ITN emitted

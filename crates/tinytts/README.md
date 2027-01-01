@@ -2,9 +2,9 @@
 
 Offline text-to-speech for Windows using Rust, sherpa-onnx and Kokoro.
 
-[简体中文](README.zh-CN.md) · [Architecture](docs/architecture.md) · [Issues](https://github.com/styayur/TinyTTS/issues)
+[简体中文](README.zh-CN.md) · [Architecture](docs/architecture.md) · [Issues](https://github.com/styayur/siny/issues)
 
-**Source preview.** No GitHub release is published as of 22-10-2026. Build from source; a release workflow and packaging instructions are not an available download.
+TinyTTS is archived and has no standalone release. See [Siny](../../README.md) for current use and settings migration. The steps below build the legacy application from the Siny workspace.
 
 ![TinyTTS desktop window with its text input, voice and playback controls](docs/assets/tinytts.png)
 
@@ -16,13 +16,15 @@ Inference is local, without an account, telemetry or HTTP server. Python/Node.js
 
 ## Build and first run
 
-Use Windows 10/11 x64, stable Rust with the `x86_64-pc-windows-msvc` target, and Visual Studio Build Tools with **Desktop development with C++** and a Windows SDK. GNU Rust is not sufficient for the default prebuilt native library. The sherpa-onnx build script downloads that library on the first native build.
+On Windows x64, use MSVC 14.51 or newer, stable Rust for `x86_64-pc-windows-msvc` and Python 3.12. Follow the [workspace build requirements](../../README.md#build-and-verify). Prepare the pinned SDK before building TinyTTS.
 
 ```powershell
-git clone https://github.com/styayur/TinyTTS.git
-cd TinyTTS
+git clone https://github.com/styayur/siny.git
+cd siny
 rustc -vV
-cargo build --release
+python scripts/prepare_native.py
+$env:SHERPA_ONNX_LIB_DIR = (Resolve-Path '.native/siny-sherpa-1.13.8-ort-1.28.3-win-x64-static-MT/lib').Path
+cargo build --locked --release -p tinytts
 ```
 
 Confirm `rustc -vV` reports the MSVC host. The executable is `target/release/TinyTTS.exe`. Work in that directory for model setup:
@@ -67,7 +69,7 @@ Wait for `Loading model...` to become `Ready`, paste text and press Speak. Pause
 
 ## Configuration
 
-Copy the root [config.example.toml](config.example.toml) to `config/config.toml` beside the EXE for manual configuration, or save voice/speed in the UI.
+Copy this component’s [config.example.toml](config.example.toml) to `config/config.toml` beside the EXE for manual configuration, or save voice/speed in the UI.
 
 | Key | Default | Meaning |
 | --- | --- | --- |
@@ -78,20 +80,19 @@ Copy the root [config.example.toml](config.example.toml) to `config/config.toml`
 
 ## Testing and limits
 
-From the repository root, use the existing [Windows CI](https://github.com/styayur/TinyTTS/actions/workflows/ci.yml) checks:
+From the Siny root, keep the SDK environment variable set and run the component checks.
 
 ```powershell
 cargo fmt --all -- --check
-cargo clippy --all-targets --all-features -- -D warnings
-cargo test --all
-cargo build --release
+cargo clippy --locked -p tinytts --all-targets --all-features -- -D warnings
+cargo test --locked -p tinytts --all-features
 ```
 
-`cargo test --no-default-features` runs the dependency-free core without GUI, audio or sherpa-onnx linking. Those unit tests use a mock engine and do not establish voice quality or real-device audio compatibility. CI separately downloads the explicitly reviewed, hash-pinned model and runs actual native inference, cancellation/recovery and independent WAV checks with self-authored text. The model and audio files are not uploaded as artifacts. See [native security and GUI compatibility](docs/native-security-and-gui.md) for the retained native ABI, eframe 0.37 integration, real GUI checks and their limits. Windows is the supported application target; no cross-platform delivery is claimed. Model/voice coverage and pronunciation depend on the supplied model.
+Use `cargo test --locked -p tinytts --no-default-features` to skip the GUI, audio and native inference libraries. The Rust dependencies still apply. Mock tests cannot establish speech quality or device compatibility. [Siny Windows CI](../../.github/workflows/ci.yml) separately verifies the model and exercises native inference, cancellation, recovery and WAV output. It excludes models and audio from uploaded artifacts. See the [November 2026 native and GUI record](docs/native-security-and-gui.md). Windows is the supported target. Pronunciation and voice coverage depend on the model.
 
 ## Contributing and next work
 
-[CONTRIBUTING.md](CONTRIBUTING.md) covers development and asset rules; use [Issues](https://github.com/styayur/TinyTTS/issues) for redacted reproductions and [SECURITY.md](SECURITY.md) for vulnerabilities. Do not commit model archives, generated audio, settings, logs or build output. First-release validation and pronunciation/model improvements remain future work; existing UI voice selection is already implemented. See [CHANGELOG.md](CHANGELOG.md) for source changes.
+[CONTRIBUTING.md](CONTRIBUTING.md) covers development and asset rules; use [Issues](https://github.com/styayur/siny/issues) for redacted reproductions and [SECURITY.md](SECURITY.md) for vulnerabilities. Do not commit model archives, generated audio, settings, logs or build output. See [CHANGELOG.md](CHANGELOG.md) for source changes.
 
 ## License
 

@@ -2,9 +2,9 @@
 
 使用 Rust、sherpa-onnx 和 Kokoro 的 Windows 离线文字转语音工具。
 
-[English](README.md) · [架构](docs/architecture.md) · [问题反馈](https://github.com/styayur/TinyTTS/issues)
+[English](README.md) · [架构](docs/architecture.md) · [问题反馈](https://github.com/styayur/siny/issues)
 
-**源码预览版。** 截至 22-10-2026，没有已发布的 GitHub Release。请从源码构建；存在发布工作流和打包步骤不代表已有下载包。
+原 TinyTTS 已归档，没有发布独立下载包。日常使用及配置迁移请参阅 [Siny](../../README.zh-CN.md)。下文用于从 Siny 工作区构建旧版应用。
 
 ![TinyTTS 桌面窗口，包含文字输入、音色与播放控制](docs/assets/tinytts.png)
 
@@ -16,13 +16,15 @@
 
 ## 构建与首次运行
 
-需要 Windows 10/11 x64、stable Rust 的 `x86_64-pc-windows-msvc` 目标，以及 Visual Studio Build Tools 的 **Desktop development with C++** 和 Windows SDK。默认预编译原生库不能使用 GNU Rust 链接；首次原生构建由 sherpa-onnx 构建脚本下载该库。
+在 Windows x64 上克隆 Siny，进入工作区根目录。按[构建说明](../../README.zh-CN.md#构建和许可)准备 MSVC 14.51 或更新版本、Rust 和 Python 3.12。运行以下命令准备已核验的原生库并构建 TinyTTS。
 
 ```powershell
-git clone https://github.com/styayur/TinyTTS.git
-cd TinyTTS
+git clone https://github.com/styayur/siny.git
+cd siny
 rustc -vV
-cargo build --release
+python scripts/prepare_native.py
+$env:SHERPA_ONNX_LIB_DIR = (Resolve-Path '.native/siny-sherpa-1.13.8-ort-1.28.3-win-x64-static-MT/lib').Path
+cargo build --locked --release -p tinytts
 ```
 
 确认 `rustc -vV` 显示 MSVC host。程序位于 `target/release/TinyTTS.exe`。进入此目录准备模型：
@@ -67,7 +69,7 @@ config/config.toml   # created when settings are saved
 
 ## 配置
 
-手动配置时，把仓库根目录的 [config.example.toml](config.example.toml) 复制到 EXE 旁的 `config/config.toml`；界面的音色和速度也可直接保存。
+手动配置时，把 `crates/tinytts` 中的 [config.example.toml](config.example.toml) 复制到 EXE 旁的 `config/config.toml`；界面的音色和速度也可直接保存。
 
 | 参数 | 默认值 | 含义 |
 | --- | --- | --- |
@@ -78,20 +80,19 @@ config/config.toml   # created when settings are saved
 
 ## 测试与限制
 
-在仓库根目录运行现有 [Windows CI](https://github.com/styayur/TinyTTS/actions/workflows/ci.yml) 的检查：
+在 Siny 根目录中保持上面的原生库环境变量，运行以下命令。
 
 ```powershell
 cargo fmt --all -- --check
-cargo clippy --all-targets --all-features -- -D warnings
-cargo test --all
-cargo build --release
+cargo clippy --locked -p tinytts --all-targets --all-features -- -D warnings
+cargo test --locked -p tinytts --all-features
 ```
 
-`cargo test --no-default-features` 可跳过 GUI、音频和 sherpa-onnx 链接，运行无依赖核心测试。这些单元测试使用模拟引擎，不能据此判断音质或真实设备兼容性。CI 会另行下载经过明确审查并固定哈希的模型，使用自有文本验证真实原生推理、取消与恢复，以及独立 WAV 检查；模型和音频不会作为工件上传。保留的原生 ABI、eframe 0.37 适配、原生窗口验收及其边界见[原生安全与 GUI 兼容性记录](docs/native-security-and-gui.md)。应用支持目标为 Windows；不承诺跨平台交付。发音、语言和音色覆盖取决于所选模型。
+使用 `cargo test --locked -p tinytts --no-default-features` 可跳过 GUI、音频和原生推理库，仍需 Rust 依赖。模拟引擎无法验证音质或真实设备。 [Siny Windows CI](../../.github/workflows/ci.yml) 会单独获取并核验模型，测试实际推理、取消、恢复及 WAV 文件。模型和音频不会作为工件上传。见 [2026 年 11 月的原生安全与 GUI 兼容性记录](docs/native-security-and-gui.md)。仅支持 Windows，发音和音色取决于所选模型。
 
 ## 贡献与后续工作
 
-[贡献指南](CONTRIBUTING.md)包含开发及素材要求；通过 [Issues](https://github.com/styayur/TinyTTS/issues) 提交脱敏复现，漏洞按 [SECURITY.md](SECURITY.md) 处理。不要提交模型、生成音频、配置、日志或构建产物。首次正式发布验收及发音/模型改进仍是后续工作；界面音色选择已经实现。源码变更见 [CHANGELOG.md](CHANGELOG.md)。
+[贡献指南](CONTRIBUTING.md)包含开发及素材要求；通过 [Issues](https://github.com/styayur/siny/issues) 提交脱敏复现，漏洞按 [SECURITY.md](SECURITY.md) 处理。不要提交模型、生成音频、配置、日志或构建产物。源码变更见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 许可证
 

@@ -4,6 +4,8 @@
 
 [English](README.md) · [v0.1.0 下载](https://github.com/styayur/TinySTT/releases/tag/v0.1.0) · [详细使用参考](docs/USAGE.md)
 
+原 TinySTT 已归档。v0.1.0 下载和识别示例仅对应原便携包。日常使用及配置迁移请参阅 [Siny](../../README.zh-CN.md)。
+
 **早期预览版。** 按住 `Ctrl+Alt+D` 说话，松开后识别并复制文字。本地 CPU 推理不会上传音频或识别结果。未签名便携包和源码构建都需要另行下载模型。
 
 ## 真实识别输出
@@ -24,7 +26,7 @@ The tribal chieftain called for the boy and presented him with 50 pieces of code
 
 ## 安装与首次运行
 
-使用 Windows x64。从 [v0.1.0](https://github.com/styayur/TinySTT/releases/tag/v0.1.0) 下载 ZIP 及 `SHA256SUMS.txt`，逐项核对文件名和完整 SHA-256 后解压。便携包包含 EXE、配置示例、声明和空模型目录，不含模型。包未签名；校验和只能确认与公开包一致，不能代替代码签名。
+使用 Windows x64。从 [v0.1.0](https://github.com/styayur/TinySTT/releases/tag/v0.1.0) 下载 ZIP 及 `SHA256SUMS.txt`，逐项核对文件名和完整 SHA-256 后解压。便携包包含 EXE、配置示例、声明和模型占位目录，不含模型。包未签名；校验和只能确认与公开包一致，不能代替代码签名。
 
 在解压目录下载固定版本的 SenseVoice，**先校验再解压**，然后移到默认目录。以下适用于新安装，不要覆盖已有 `models/sensevoice`。
 
@@ -54,12 +56,15 @@ EXE 旁需有 `models/sensevoice/model.int8.onnx` 与 `models/sensevoice/tokens.
 
 ## 从源码构建
 
-需要 stable Rust 的 `x86_64-pc-windows-msvc` 目标、Visual Studio Build Tools 的 **Desktop development with C++**，以及 Windows 可识别的麦克风（录音时）。首次原生构建下载 sherpa-onnx 库；运行时推理离线。
+在 Windows x64 上克隆 Siny，进入工作区根目录。按[构建说明](../../README.zh-CN.md#构建和许可)准备 MSVC 14.51 或更新版本、Rust 和 Python 3.12。运行以下命令准备已核验的原生库并构建 TinySTT。
 
 ```powershell
-git clone https://github.com/styayur/TinySTT.git
-cd TinySTT
-cargo build --release
+git clone https://github.com/styayur/siny.git
+cd siny
+rustc -vV
+python scripts/prepare_native.py
+$env:SHERPA_ONNX_LIB_DIR = (Resolve-Path '.native/siny-sherpa-1.13.8-ort-1.28.3-win-x64-static-MT/lib').Path
+cargo build --locked --release -p tinystt
 ```
 
 将模型放入 `target/release/models/sensevoice` 后运行 `target/release/TinySTT.exe`，或指定模型目录。便携包用户不需要 Rust / C++ 工具。
@@ -72,20 +77,19 @@ cargo build --release
 
 无账号、遥测、更新检查或运行时 HTTP 服务；日志不含原始音频和完整文本。剪贴板及主动导出的 WAV 仍须妥善保管。模型识别质量、麦克风驱动和快捷键冲突需要真实设备验收，模拟测试不能替代。取消录音仅丢弃推理前的缓冲，不中断已运行的 ASR。
 
-架构图唯一维护源见[英文版](README.md#architecture)；[源码依据](docs/architecture/README.md)及[线程与状态](docs/architecture.md)说明 Rust 预处理、串行识别和错误边界。
+架构图唯一维护源见[英文版](README.md#architecture)；[源码依据](docs/architecture/README.md)及[线程与状态](docs/architecture.md)说明录音、串行识别和错误边界。当前组件由 Rust 将录音混合为单声道，再由 sherpa-onnx 重采样至 16 kHz。
 
 ## 测试、贡献与后续工作
 
-在仓库根目录运行：
+在 Siny 根目录中保持上面的原生库环境变量，运行以下命令。
 
 ```powershell
 cargo fmt --all -- --check
-cargo clippy --all-targets --all-features -- -D warnings
-cargo test --all --all-features
-cargo build --release
+cargo clippy --locked -p tinystt --all-targets --all-features -- -D warnings
+cargo test --locked -p tinystt --all-features
 ```
 
-[Windows CI](https://github.com/styayur/TinySTT/actions/workflows/ci.yml)使用这些检查。单元测试使用模拟识别器，不加载真实模型。见[贡献指南](CONTRIBUTING.md)、[Issues](https://github.com/styayur/TinySTT/issues)、[安全报告](SECURITY.md)和 [CHANGELOG.md](CHANGELOG.md)。签名发布、更好的麦克风界面及可能的部分文本仍是后续方向，不是现有功能；[详细参考](docs/USAGE.md#roadmap)保留路线图和排错说明。
+单元测试使用模拟识别器。完整检查见 [Siny Windows CI](../../.github/workflows/ci.yml)。另见[贡献指南](CONTRIBUTING.md)、[Issues](https://github.com/styayur/siny/issues)、[安全报告](SECURITY.md)和 [CHANGELOG.md](CHANGELOG.md)。[历史路线图](docs/USAGE.md#roadmap)记录原预览版计划。
 
 ## 许可证
 

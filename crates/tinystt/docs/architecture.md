@@ -37,16 +37,9 @@ dropped rather than blocking the realtime audio thread.
 
 ## Model lifetime
 
-`sherpa-onnx` is initialized once in the ASR worker. The worker receives
-`OfflineRecognizerConfig` values from the official Rust SenseVoice example:
-
-```rust
-OfflineSenseVoiceModelConfig {
-    model: Some(model_path),
-    language: Some("auto"),
-    use_itn: true,
-}
-```
+The ASR worker initializes `sherpa-onnx` once. [SenseVoiceRecognizer](../src/asr/sensevoice.rs)
+takes the model and token paths, language and thread count from the resolved
+configuration. It enables inverse text normalization.
 
 The configured provider is `cpu`, and the default thread count is 2. The
 model is never reloaded for each utterance.
@@ -54,8 +47,8 @@ model is never reloaded for each utterance.
 ## State machine
 
 ```text
-LoadingModel -> Idle
-Idle -> Recording
+LoadingModel -> Idle | Error
+Idle -> LoadingModel | Recording | Error
 Recording -> Recognizing | Cancelled | Error
 Recognizing -> Completed | Error
 Completed -> Idle | Recording
@@ -64,7 +57,7 @@ Error -> Idle | LoadingModel
 ```
 
 `Idle`, `Completed`, and `Cancelled` are the only states from which a new
-recording can start. The state machine rejects invalid transitions in tests.
+recording can start. Repeating the current state has no effect. The [state machine](../src/state.rs) rejects invalid transitions.
 
 ## Failure boundaries
 

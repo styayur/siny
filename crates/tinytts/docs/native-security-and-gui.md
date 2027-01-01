@@ -1,5 +1,7 @@
 # Native security and GUI compatibility — November 2026
 
+This record describes standalone TinyTTS in November 2026. The [current Siny workspace](../../../README.md#build-and-verify) uses eframe 0.38 and a [qualified SDK](../../../docs/native-sdk.json) with ORT 1.28.3. The audit and test results below apply to the earlier build.
+
 The application retains the sherpa-onnx 1.13.8 native ABI and its original 13 Windows static libraries. A direct native 2.x migration was tested with the real reviewed Kokoro model and found to skip input words, including unknown English names, because the former eSpeak fallback is ignored. Non-silent PCM alone did not establish compatibility; the native acceptance wrapper now rejects skipped-input warnings. Do not accept that speech regression merely to update a build dependency.
 
 The explicitly local `sherpa-onnx-sys` fork uses version `1.13.8+tinytts.zip9.1`. It backports exactly ZIP 9.1.3 as a build dependency and keeps upstream native 1.13.8 names/URLs. Original FFI source and Apache license bytes are unchanged and checked against the verified crates.io archive provenance. Windows uses the same SHA-pinned TAR archive; the upstream ZIP API is in the iOS build branch, not the Windows speech runtime. No iOS device validation is claimed. See `third-party/sherpa-onnx-sys/BACKPORT.json` and its README.

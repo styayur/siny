@@ -5,7 +5,7 @@ Kokoro reads. Both models remain separate and load only when requested.
 
 [Download Windows x64 alpha.3](https://github.com/styayur/siny/releases/tag/v0.1.0-alpha.3) · [简体中文](https://github.com/styayur/siny/blob/main/README.zh-CN.md) · [Acceptance](docs/acceptance.md) · [Migration limits](docs/parity-matrix.md)
 
-**Alpha.** Compare the portable ZIP with `SHA256SUMS.txt`, extract the entire
+**Alpha.** Read the [dependency notice for alpha.3](https://github.com/styayur/siny/releases/tag/v0.1.0-alpha.3) before use. The download is unsigned and predates the dependency fixes on main. Use trusted input files and models. Compare the portable ZIP with `SHA256SUMS.txt`, extract the entire
 archive and install the models before starting Siny. The instructions below
 describe this checkout. For the exact capabilities of an older binary, see
 its release notes and verification files.
@@ -30,15 +30,24 @@ document's PCM in memory. Cancellation/error keeps an existing destination intac
 
 ## Settings and privacy
 
-Language, dictation shortcut, idle timeout, auto-paste and shared terms are editable
-in Settings. Changes apply after **Save & apply**, without restarting; failed saves
-keep the previous active settings. **Import TinySTT/TinyTTS config** reads an explicitly
-selected legacy TOML file into the settings preview. It preserves that file, resolves
-relative model paths against the old application directory and maps reviewed Kokoro
-voice names to stable IDs. Review the preview, including shared threads, before saving.
-Shared terms are exact, case-sensitive, longest substring replacements applied once;
-add `[[terms]]`, `from = "recognised spelling"`, `to = "preferred spelling"` to that file.
-Old config files are not overwritten or silently migrated.
+In **Settings & models**, change the language, dictation shortcut, idle timeout,
+auto-paste and shared terms. To migrate, choose **Import TinySTT config…** or
+**Import TinyTTS config…** and select the legacy TOML file. Siny resolves relative
+model paths against the old application directory and maps known Kokoro voices
+to stable IDs. Review the preview, including thread count and auto-paste, then
+choose **Save & apply**. Changes take effect immediately. A failed save keeps
+the previous settings. The imported file stays unchanged.
+
+Shared terms match case-sensitive substrings. Siny uses the longest match and
+applies each substitution once. To edit the list by hand, close Siny and add a block
+like the one below at the end of `config/siny.toml`. Remove the empty `terms = []`
+line if present. Keep any existing `[[terms]]` entries.
+
+```toml
+[[terms]]
+from = "recognised spelling"
+to = "preferred spelling"
+```
 
 The system tray offers Open, Enable/Disable shortcuts, Stop/Cancel and Exit. Closing
 the window keeps Siny in the tray by default; disable this in Settings or choose
@@ -61,8 +70,7 @@ input is capped at 60 seconds; long-form reading/export accepts up to 1,000,000
 characters and has no two-minute total-output cap. The production audio channel
 holds two chunks; the player separately limits its internal sink to two chunks.
 Reverse-verification diagnostics retain 10,000 characters / two minutes of audio.
-Models unload
-following 60 seconds of worker inactivity (configurable) or Unload models. Recording stops
+Models unload following 60 seconds of worker inactivity (configurable) or Unload models. Recording stops
 playback: half-duplex prevents self-triggering without claiming acoustic echo cancellation.
 Native ASR cannot be interrupted inside a decode; cancelled output is discarded afterward.
 Named voices preserve the reviewed Kokoro IDs; **Load saved model voices** queries
@@ -73,7 +81,7 @@ file action; cancelled captures and recordings are never automatically written.
 
 ## Build and verify
 
-Use stable MSVC Rust and Visual Studio C++ Build Tools on Windows x64. The supplied SDK
+Use Python 3.12, stable MSVC Rust and Visual Studio C++ Build Tools on Windows x64. The supplied SDK
 requires MSVC 14.51 or newer (CI uses Visual Studio 2026); the older 14.44 C++ runtime
 cannot resolve its newer `__std_*` symbols. Running the portable app does not require
 the compiler. Windows 10 compatibility remains unverified on a physical machine.
@@ -112,7 +120,11 @@ a candidate record only. It does not qualify a release or prove binary linkage.
 TinyTTS main `8619b1d62c74a1a725fb7e87924d69ba02a2d2db` and TinySTT main
 `ebfbbf50e85000bedf40f563a36173e7d920f149` are full, unchanged ancestors of this repository.
 Imports use subtree merges without squashing; no original repository history was rewritten.
-The initial TinySTT local main was older; the subsequent subtree merge imports current main.
+The second TinySTT import incorporated the upstream changes available at the time.
+Both original repositories are now archived. Their notices describe those standalone
+builds. This workspace uses one [native backport](third-party/sherpa-onnx-sys/README.md)
+and a shared [Cargo.lock](Cargo.lock). The latter also records `clipboard-win`,
+a Windows dependency of TinyTTS omitted from its original summary.
 
 New Siny source is AGPL-3.0-only. TinySTT retains AGPL-3.0-only; TinyTTS retains
 GPL-3.0-or-later. The GPL portion is not relicensed; the combined executable uses GPLv3 §13 /

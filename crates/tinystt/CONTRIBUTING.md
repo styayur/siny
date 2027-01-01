@@ -13,19 +13,15 @@ LLM correction, and meeting-transcription features.
 
 ## Development
 
-Requirements:
-
-- Windows 10 or 11
-- Rust stable, MSVC target
-- Visual Studio Build Tools with Desktop development with C++
-
-Commands:
+Use the [Siny workspace](../../README.md#build-and-verify) on Windows x64.
+Run `scripts/prepare_native.py` and set `SHERPA_ONNX_LIB_DIR` as shown there.
+Submit changes to Siny. The standalone TinySTT repository is archived.
 
 ```powershell
 cargo fmt --all -- --check
-cargo clippy --all-targets --all-features -- -D warnings
-cargo test --all --all-features
-cargo build --release
+cargo clippy --locked -p tinystt --all-targets --all-features -- -D warnings
+cargo test --locked -p tinystt --all-features
+cargo build --locked --release -p tinystt
 ```
 
 The repository does not commit model weights. Unit tests must use fake

@@ -4,11 +4,11 @@
 
 Offline push-to-talk speech recognition for Windows.
 
-**Status:** Early preview. The published Windows package is v0.1.0.
+This reference describes the archived TinySTT v0.1.0 preview. Its packaging steps and roadmap are historical. For current use, see [Siny](../../../README.md).
 
-[Download](https://github.com/styayur/TinySTT/releases/latest) · [Documentation](architecture.md) · [Releases](https://github.com/styayur/TinySTT/releases) · [Issues](https://github.com/styayur/TinySTT/issues)
+[Download](https://github.com/styayur/TinySTT/releases/latest) · [Documentation](architecture.md) · [Releases](https://github.com/styayur/TinySTT/releases) · [Issues](https://github.com/styayur/siny/issues)
 
-[![Rust CI](https://github.com/styayur/TinySTT/actions/workflows/ci.yml/badge.svg)](https://github.com/styayur/TinySTT/actions/workflows/ci.yml)
+[![Rust CI](https://github.com/styayur/siny/actions/workflows/ci.yml/badge.svg)](https://github.com/styayur/siny/actions/workflows/ci.yml)
 [![license: AGPL-3.0-only](https://img.shields.io/badge/license-AGPL--3.0--only-blue)](../LICENSE)
 
 ## What is TinySTT?
@@ -59,18 +59,8 @@ This is an unedited recognition result from the model's bundled sample, not an a
 
 ## Requirements
 
-To build from source on Windows you need:
-
-1. **Rust stable with the MSVC target**. Install with
-   [rustup](https://rustup.rs) and select
-   `x86_64-pc-windows-msvc`.
-2. **Visual Studio Build Tools** with the
-   **Desktop development with C++** workload.
-3. A microphone visible to Windows.
-
-The Rust `sherpa-onnx` build script downloads a matching prebuilt native
-library during the first build. TinySTT itself performs no network requests at
-runtime.
+For the imported component, follow the [workspace build instructions](../README.md#build-from-source).
+Only live capture needs a microphone. File recognition runs without one.
 
 ## Download TinySTT
 
@@ -78,7 +68,7 @@ Download the latest Windows portable ZIP from
 [GitHub Releases](https://github.com/styayur/TinySTT/releases/latest).
 
 The release archive contains the executable, configuration example, license,
-third-party notices, and an empty model directory. The model is intentionally
+third-party notices, and a placeholder model directory. The model is intentionally
 separate because it is about 156 MiB and has its own license.
 
 ## Download the model
@@ -134,9 +124,8 @@ never downloads a model automatically.
 ## Build
 
 ```powershell
-git clone https://github.com/styayur/TinySTT
-Set-Location TinySTT
-cargo build --release
+# From the Siny root after preparing the SDK and setting SHERPA_ONNX_LIB_DIR
+cargo build --locked --release -p tinystt
 ```
 
 The binary is `target\release\TinySTT.exe`.
@@ -225,24 +214,14 @@ TinySTT is offline by design:
 - The model is downloaded by the user, not by TinySTT.
 - Auto-paste is optional and disabled by default.
 
-The only network activity belongs to the Rust build tooling when the
-`sherpa-onnx` crate downloads its prebuilt native library. Building from source
-is not required for users of the portable release.
+Preparing the SDK and fetching build dependencies can require network access.
+The portable release runs without the Rust toolchain.
 
 ## Portable ZIP
 
-```powershell
-.\scripts\package-portable.ps1 -Version 0.1.0
-```
-
-The result is:
-
-```text
-dist/TinySTT-windows-x64-v0.1.0.zip
-dist/SHA256SUMS.txt
-```
-
-Model weights are intentionally not included.
+The archived project used `scripts/package-portable.ps1` to produce
+`TinySTT-windows-x64-v0.1.0.zip` and `SHA256SUMS.txt` without the model.
+The Siny workspace packages its own executable separately.
 
 ## Architecture
 
@@ -265,7 +244,7 @@ src/
 ├─ pipeline.rs          recording pipeline wrapper
 ├─ audio/
 │  ├─ capture.rs        CPAL capture callback
-│  ├─ convert.rs        mono conversion + streaming resampler
+│  ├─ convert.rs        mono conversion + offline resampling
 │  ├─ buffer.rs         bounded recording buffer
 │  └─ wav.rs            WAV read/write
 ├─ asr/
@@ -288,22 +267,22 @@ Architecture and thread boundaries are documented in
 ## Tests and CI
 
 ```powershell
+# From the Siny root with SHERPA_ONNX_LIB_DIR set
 cargo fmt --all -- --check
-cargo clippy --all-targets --all-features -- -D warnings
-cargo test --all --all-features
-cargo build --release
+cargo clippy --locked -p tinystt --all-targets --all-features -- -D warnings
+cargo test --locked -p tinystt --all-features
+cargo build --locked --release -p tinystt
 ```
 
 The unit tests never load the real model. They cover audio conversion, bounded
 buffering, resampling length, WAV round-trip, settings, paths, state
 transitions, and the ASR abstraction through a fake recognizer. See
-[.github/workflows/ci.yml](../.github/workflows/ci.yml).
+[.github/workflows/ci.yml](../../../.github/workflows/ci.yml).
 
 ## Release policy
 
-Releases use semantic versions and tags such as `v0.1.0`. The release workflow
-builds on Windows, repeats checks, produces
-`TinySTT-windows-x64-vX.Y.Z.zip`, and publishes `SHA256SUMS.txt`.
+The [v0.1.0 release](https://github.com/styayur/TinySTT/releases/tag/v0.1.0)
+retains the original package and checksums. Its tag workflow is historical.
 
 ## Troubleshooting
 
