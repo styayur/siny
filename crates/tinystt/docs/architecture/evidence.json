@@ -1,6 +1,8 @@
 {
   "source_commit": "ab3e795c02df5fe06bbca54d8844507b34097061",
   "reviewed_on": "2026-10-09",
+  "workspace_source_commit": "aa090dd99f3ba154c1fac4ef3635b61c8929790c",
+  "workspace_reviewed_on": "2027-01-01",
   "diagram_source": "README.md",
   "sources": [
     {
@@ -22,7 +24,8 @@
       "path": "src/audio/capture.rs",
       "anchors": [
         "downmix_interleaved",
-        "StreamingResampler"
+        "sherpa_onnx::LinearResampler::create",
+        "resampler.resample(&mono, false)"
       ]
     },
     {

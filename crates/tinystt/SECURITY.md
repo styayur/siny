@@ -5,7 +5,7 @@
 Please do not open a public issue for a vulnerability that could expose user
 audio, transcripts, arbitrary code execution, or local files.
 
-Use GitHub private vulnerability reporting for this repository. Include:
+Use [GitHub private vulnerability reporting for Siny](https://github.com/styayur/siny/security/advisories/new) for this imported component. Include the following details after removing any private data.
 
 - affected TinySTT version or commit;
 - Windows version;

@@ -31,4 +31,4 @@ Settings live next to the executable in `config/config.toml` for portable use. L
 
 ## Release boundary
 
-Releases are built from exact `vX.Y.Z` tags, repeat formatting/lint/tests, produce a stable portable ZIP name, and publish `SHA256SUMS.txt`. Models remain separate from Git and source archives. Maintainers own tagging and publication.
+The standalone project defined a tag-based workflow but never published a release. The [Siny release workflow](../../../.github/workflows/release.yml) takes a successful main validation run and a desktop acceptance record. Models remain separate from Git and the application package. Maintainers own tagging and publication.

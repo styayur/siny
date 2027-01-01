@@ -4,6 +4,8 @@ Offline push-to-talk speech recognition for Windows using SenseVoice INT8 and sh
 
 [简体中文](README.zh-CN.md) · [v0.1.0 download](https://github.com/styayur/TinySTT/releases/tag/v0.1.0) · [Usage reference](docs/USAGE.md)
 
+TinySTT is archived. The v0.1.0 download and recognition example refer to the original portable build. See [Siny](../../README.md) for current use and settings migration.
+
 **Early preview.** Hold `Ctrl+Alt+D`, speak, release, then read or copy the transcript. The app runs local CPU inference without uploading audio or transcripts. The unsigned portable download and source builds both require a separately downloaded model.
 
 ## Actual recognition output
@@ -24,7 +26,7 @@ This unedited bundled-sample result demonstrates file inference, not microphone 
 
 ## Install and first run
 
-Use Windows x64. Download the ZIP and `SHA256SUMS.txt` from [v0.1.0](https://github.com/styayur/TinySTT/releases/tag/v0.1.0), compare the archive's full SHA-256 to its matching entry, and extract it. The package includes the EXE, configuration example, notices and an empty model directory. It is not signed; checksums establish consistency with the published package, not a code signature.
+Use Windows x64. Download the ZIP and `SHA256SUMS.txt` from [v0.1.0](https://github.com/styayur/TinySTT/releases/tag/v0.1.0), compare the archive's full SHA-256 to its matching entry, and extract it. The package includes the EXE, configuration example, notices and a placeholder model directory. It is not signed; checksums establish consistency with the published package, not a code signature.
 
 In the extracted directory, download the pinned SenseVoice archive, verify **before** extraction, and move it into the default layout. These commands are for a new installation; do not overwrite an existing `models/sensevoice` directory.
 
@@ -54,12 +56,15 @@ Allow microphone access in Windows, wait for model loading, hold the shortcut, s
 
 ## Build from source
 
-Install stable Rust for `x86_64-pc-windows-msvc`, Visual Studio Build Tools with **Desktop development with C++**, and a Windows-visible microphone for capture. The first native build downloads the sherpa-onnx library; runtime inference is offline.
+On Windows x64, use MSVC 14.51 or newer, stable Rust for `x86_64-pc-windows-msvc` and Python 3.12. Follow the [workspace build requirements](../../README.md#build-and-verify). Prepare the pinned SDK before building TinySTT.
 
 ```powershell
-git clone https://github.com/styayur/TinySTT.git
-cd TinySTT
-cargo build --release
+git clone https://github.com/styayur/siny.git
+cd siny
+rustc -vV
+python scripts/prepare_native.py
+$env:SHERPA_ONNX_LIB_DIR = (Resolve-Path '.native/siny-sherpa-1.13.8-ort-1.28.3-win-x64-static-MT/lib').Path
+cargo build --locked --release -p tinystt
 ```
 
 Place the model under `target/release/models/sensevoice` before running `target/release/TinySTT.exe`, or use a model-directory override. The portable download does not require Rust or C++ tools.
@@ -91,20 +96,19 @@ flowchart TB
 ```
 <!-- architecture:overview:end -->
 
-Capture is downmixed/resampled in Rust. The UI submits stopped recordings to one serial ASR worker and handles its result/error. Cancellation discards buffered audio before inference; it cannot interrupt running ASR. [Source evidence](docs/architecture/README.md) and [thread/state details](docs/architecture.md) explain the boundaries.
+In the imported component, Rust downmixes the input and sherpa-onnx resamples it to 16 kHz. The UI submits stopped recordings to one serial ASR worker and handles its result/error. Cancellation discards buffered audio before inference; it cannot interrupt running ASR. [Source evidence](docs/architecture/README.md) and [thread/state details](docs/architecture.md) explain the boundaries.
 
 ## Tests and contributing
 
-From the repository root:
+From the Siny root, keep the SDK environment variable set and run the component checks.
 
 ```powershell
 cargo fmt --all -- --check
-cargo clippy --all-targets --all-features -- -D warnings
-cargo test --all --all-features
-cargo build --release
+cargo clippy --locked -p tinystt --all-targets --all-features -- -D warnings
+cargo test --locked -p tinystt --all-features
 ```
 
-[Windows CI](https://github.com/styayur/TinySTT/actions/workflows/ci.yml) uses these checks. Unit tests use a fake recognizer, not the real model. See [CONTRIBUTING.md](CONTRIBUTING.md), [Issues](https://github.com/styayur/TinySTT/issues), [SECURITY.md](SECURITY.md) and [CHANGELOG.md](CHANGELOG.md). Signed delivery, microphone UI and possible partial transcripts remain roadmap ideas, not current features. The [reference](docs/USAGE.md#roadmap) preserves the scoped roadmap and troubleshooting.
+Unit tests use a fake recognizer. See [Siny Windows CI](../../.github/workflows/ci.yml) for workspace checks. See also [CONTRIBUTING.md](CONTRIBUTING.md), [Issues](https://github.com/styayur/siny/issues), [SECURITY.md](SECURITY.md) and [CHANGELOG.md](CHANGELOG.md). The [historical roadmap](docs/USAGE.md#roadmap) records the original preview plans.
 
 ## License
 

@@ -4,28 +4,21 @@ TinyTTS is a small Windows desktop utility. Keep changes aligned with its core p
 
 ## Development environment
 
-- Windows 10 or 11 x64
-- Rust stable with the `x86_64-pc-windows-msvc` target
-- Visual Studio Build Tools with Desktop development with C++ and a Windows SDK
-- The Kokoro model only when running the GUI; unit tests use mocks
-
-```powershell
-git clone https://github.com/styayur/TinyTTS.git
-cd TinyTTS
-cargo test --no-default-features
-cargo test --all
-```
-
-For a full GUI run, follow the model layout and provenance instructions in [docs/model-provenance.md](docs/model-provenance.md).
-
-## Before opening a pull request
+Use the [Siny workspace](../../README.md#build-and-verify) on Windows x64.
+Run `scripts/prepare_native.py` and set `SHERPA_ONNX_LIB_DIR` as shown there.
+Submit changes to Siny. The standalone TinyTTS repository is archived.
 
 ```powershell
 cargo fmt --all -- --check
-cargo clippy --all-targets --all-features -- -D warnings
-cargo test --all
-cargo build --release
+cargo clippy --locked -p tinytts --all-targets --all-features -- -D warnings
+cargo test --locked -p tinytts --all-features
+cargo build --locked --release -p tinytts
 ```
+
+The mock tests (`cargo test --locked -p tinytts --no-default-features`) run without a model.
+The GUI and native acceptance probe require the [reviewed Kokoro model](docs/model-provenance.md).
+
+## Before opening a pull request
 
 - Add regression tests for behaviour changes.
 - Include a screenshot or short recording for UI changes.

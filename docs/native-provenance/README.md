@@ -1,6 +1,6 @@
 # Native source provenance
 
-The original Microsoft repository returned HTTP404 on Nov18 and Nov19 2026. The exact
+The original Microsoft repository returned HTTP 404 on 18 and 19 November 2026. The exact
 v1.28.2 signed commit is retained by ossia/onnxruntime. This is a source mirror, not a
 replacement implementation. Git fetch of the exact commit and reconstruction of its signed
 Git object both yield 33ca9628233dc8f002435e868d4c2e9f82766ca1; tree
@@ -14,4 +14,6 @@ owner's statements. Upstream cached release pages identify v1.28.2 as 33ca962.
 Known memory-safety fixes in v1.28.3 require separate native validation. The exact signed
 patch release is 0d68ff6b3b72b04aac578decd6c4c45d322bb962 (tree
 8a9cff33dc5f4e02297d09157f68096e2ae052d4). Rebuild work keeps sherpa's 1.13.8 API/ABI;
-no sherpa2.x substitution is accepted. Source provenance alone is not a security PASS.
+the [SDK manifest](../native-sdk.json) records the pinned ORT 1.28.3 build. See the
+[rebuild instructions](../build-native.md) for the required checks. Source provenance
+alone cannot establish runtime safety.

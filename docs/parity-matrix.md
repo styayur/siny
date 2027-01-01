@@ -1,7 +1,9 @@
 # Siny migration parity
 
-Owner: the Siny source/release agent. This is executable work for alpha.2, not an
-ownerless deferral list. Alpha.1 and its published bytes/tags remain unchanged.
+This is the historical contract for [alpha.2](https://github.com/styayur/siny/releases/tag/v0.1.0-alpha.2).
+The table compares alpha.1 with the work planned for alpha.2. The original
+TinySTT and TinyTTS repositories have since been archived. See the
+[acceptance record](acceptance.md) for release evidence and outstanding limits.
 
 The original Siny mission requires the two applications' necessary source histories,
 one Rust workspace/backend/device/config/shortcut/clipboard/task/model lifecycle,
@@ -32,7 +34,7 @@ two-minute total-audio cap; it does not require unbounded memory or an infinite
 editor. No VAD/AEC, model fusion, speech accuracy guarantee, updater, signing-key
 creation or unrelated platform expansion is added to the parity contract.
 
-## Delivery sequence
+## Planned delivery sequence for alpha.2
 
 1. Settings/import, WAV CLI and dictation clipboard/paste delivery, including
    deterministic trust-boundary tests and actual native CLI acceptance.

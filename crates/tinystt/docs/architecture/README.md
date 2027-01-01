@@ -1,6 +1,8 @@
 # Architecture evidence
 
-Source review: `ab3e795c02df5fe06bbca54d8844507b34097061` (2026-10-09).
+Standalone source review: `ab3e795c02df5fe06bbca54d8844507b34097061` (2026-10-09).
+
+Workspace review: `aa090dd99f3ba154c1fac4ef3635b61c8929790c` (2027-01-01). The capture callback now uses sherpa’s bandlimited resampler. The original `StreamingResampler` remains in [convert.rs](../../src/audio/convert.rs) for offline conversion.
 
 The marked Mermaid block in [README](../../README.md) is the only maintained diagram source. GitHub renders it natively in the reader's theme. No duplicate SVG or independent `.mmd` is committed; extracted Mermaid and SVG files are disposable verification artifacts.
 
@@ -12,7 +14,7 @@ Recording cancellation discards buffered audio before inference; in-flight ASR c
 
 - [src/app.rs](../../src/app.rs): `worker.recognize`, `clipboard::write_text`, `paste::send_ctrl_v`
 - [src/hotkey.rs](../../src/hotkey.rs): `Pressed`, `Released`
-- [src/audio/capture.rs](../../src/audio/capture.rs): `downmix_interleaved`, `StreamingResampler`
+- [src/audio/capture.rs](../../src/audio/capture.rs): `downmix_interleaved`, `sherpa_onnx::LinearResampler::create`, `resampler.resample(&mono, false)`
 - [src/audio/buffer.rs](../../src/audio/buffer.rs): `MAX_RECORDING`
 - [src/asr/worker.rs](../../src/asr/worker.rs): `mpsc::channel`, `clean_transcript`
 - [src/asr/sensevoice.rs](../../src/asr/sensevoice.rs): `OfflineRecognizer`, `self.recognizer.decode`
@@ -22,10 +24,10 @@ The anchors in `evidence.json` catch renamed/deleted source symbols; they do not
 
 ## Verification
 
-Requires Python 3, Node.js 22+ and network access for the documentation-only Mermaid CLI. From the repository root:
+Requires Python 3, Node.js 22+ and network access for the documentation-only Mermaid CLI. From the Siny workspace root, run the verifier for the imported component.
 
 ```sh
-python docs/architecture/verify.py --render
+python crates/tinystt/docs/architecture/verify.py --render
 ```
 
 This checks local README image references and source anchors, extracts the authoritative block, renders it twice with Mermaid CLI 11.12.0 using deterministic IDs, compares SVG bytes, validates SVG XML, and also renders the dark theme. If the bundled browser is unavailable, pass `--chrome /absolute/path/to/chrome` (or set `PUPPETEER_EXECUTABLE_PATH`). The CLI version is pinned; its transitive npm dependencies and the browser are environment-dependent, so the byte comparison proves repeatability within the same installed toolchain. Output goes to a temporary directory, never application runtime dependencies. GitHub Markdown/browser rendering still requires visual review; CLI validation alone is not evidence of GitHub rendering.
