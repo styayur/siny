@@ -38,7 +38,7 @@ rfd = { version = "0.18", optional = true }
 
 [target.'cfg(windows)'.dependencies]
 clipboard-win = { version = "=5.5.0", optional = true }
-windows-sys = { version = "0.61", optional = true, features = [
+windows-sys = { version = "0.101", optional = true, features = [
     "Win32_Foundation",
     "Win32_System_DataExchange",
     "Win32_System_LibraryLoader",
